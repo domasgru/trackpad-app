@@ -111,14 +111,14 @@ import LauncherCore
         #expect(close(layout.copies(of: try stack(3)).map(\.side), [73.6, 67.2]))
     }
 
-    @Test func eachCopyStartsRisingFortyMillisecondsAfterTheOneInFrontAndAllAreAtRestWithinHalfASecond() throws {
+    @Test func eachCopyStartsRisingTwentyEightMillisecondsAfterTheOneInFrontAndAllAreAtRestWithinHalfASecond() throws {
         let layout = WindowStackLayout(row: SwitcherRowLayout(iconCount: 5, displayWidth: 1512))
         let delays = try layout.copies(of: stack(4)).map(\.delay)
         let lastDelay = try #require(delays.last)
 
-        #expect(close(delays, [0, 0.04, 0.08]))
-        #expect(WindowStackLayout.riseDuration == 0.3)
-        #expect(close([lastDelay + WindowStackLayout.riseDuration], [0.38]))
+        #expect(close(delays, [0, 0.028, 0.056]))
+        #expect(close([WindowStackLayout.riseDuration], [0.21]))
+        #expect(close([lastDelay + WindowStackLayout.riseDuration], [0.266]))
         #expect(lastDelay + WindowStackLayout.riseDuration < 0.5)
     }
 

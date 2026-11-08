@@ -100,7 +100,7 @@ import Testing
             #expect(rise.keyPath == "position.y")
             #expect(close(CGFloat(try #require(rise.fromValue as? Double)), 40))
             #expect(close(CGFloat(try #require(rise.toValue as? Double)), layer.position.y))
-            #expect(rise.duration == 0.3)
+            #expect(close(CGFloat(rise.duration), 0.21))
             #expect(rise.fillMode == .backwards)
             #expect(rise.isRemovedOnCompletion)
             let curve = try #require(rise.timingFunction)
@@ -114,7 +114,7 @@ import Testing
             begins.append(rise.beginTime)
         }
         #expect(zip(layers, copies).allSatisfy { close($0.position.y, 40 + $1.rise) })
-        #expect(close(CGFloat(begins[1] - begins[0]), 0.04) && close(CGFloat(begins[2] - begins[1]), 0.04))
+        #expect(close(CGFloat(begins[1] - begins[0]), 0.028) && close(CGFloat(begins[2] - begins[1]), 0.028))
     }
 
     @Test func movingTheSelectionOverARisingStackNeitherReplaysNorCutsItsRise() throws {

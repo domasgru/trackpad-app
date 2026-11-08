@@ -124,7 +124,7 @@ The front icon of a stack MUST sit and size exactly as a lone icon does, so the 
 - **THEN** every stack shrinks by the same factor as the icons
 
 ### R6. A stack rises into place
-When a stack appears, its copies MUST start exactly behind the front icon, at the same height, and rise to their places. The rise MUST take about 0.3 s with a soft ease-out, each copy starting about 40 ms after the one in front of it. A stack MUST rise once per swipe, never again while the selection moves. With macOS's *Reduce motion* setting on, the copies MUST appear in place without moving.
+When a stack appears, its copies MUST start exactly behind the front icon, at the same height, and rise to their places. The rise MUST take about 0.21 s with a soft ease-out, each copy starting about 28 ms after the one in front of it (30% faster than first built, at the user's request). A stack MUST rise once per swipe, never again while the selection moves. With macOS's *Reduce motion* setting on, the copies MUST appear in place without moving.
 
 #### Scenario: Rise on showing
 - **GIVEN** Safari has three windows

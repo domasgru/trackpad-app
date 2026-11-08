@@ -58,8 +58,8 @@ public struct WindowStackLayout: Equatable, Sendable {
     /// How far each copy's top edge peeks above the top edge of the one in front of it, at full size.
     public static let fullPeek = 6.0
     /// The rise: seconds, the delay between neighbouring copies, and a soft ease-out as cubic Bézier control points.
-    public static let riseDuration = 0.3
-    public static let riseStagger = 0.04
+    public static let riseDuration = 0.21
+    public static let riseStagger = 0.028
     public static let riseCurve: (Double, Double, Double, Double) = (0.25, 1.0, 0.5, 1.0)
 
     public let row: SwitcherRowLayout
