@@ -321,7 +321,8 @@ public struct GestureRecognizer: Sendable {
                 let window = GestureRules.maxThumblessTapDuration(fingers: tap.touched.count)
                 let dragLimit = tap.touched.count >= 3
                     ? GestureRules.thumblessMultiDragThresholdMM : GestureRules.dragThresholdMM
-                let fires = frame.time - tap.start <= window && rest.tapDriftMM <= dragLimit
+                // A single finger is too often ordinary pointer use: only the thumb makes it a gesture.
+                let fires = tap.touched.count >= 2 && frame.time - tap.start <= window && rest.tapDriftMM <= dragLimit
                     ? Gesture(fingerCount: tap.touched.count) : nil
                 event = fires.map(Recognition.Event.fired)
                 rest.tap = nil

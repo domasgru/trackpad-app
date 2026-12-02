@@ -104,7 +104,7 @@ import LauncherCore
         expectClickPasses(in: world, number: 90)
     }
 
-    @Test(arguments: 1...5) func aThumblessTapFiresTheGestureOfItsFingerCount(fingers: Int) {
+    @Test(arguments: 2...5) func aThumblessTapFiresTheGestureOfItsFingerCount(fingers: Int) {
         let world = thumblessWorld()
         world.tapWithoutThumb(fingers)
 
@@ -128,9 +128,9 @@ import LauncherCore
             return world
         }
         let thumbless = world()
-        thumbless.tapWithoutThumb(1)
+        thumbless.tapWithoutThumb(2)
         let held = world()
-        held.tap(1)
+        held.tap(2)
 
         #expect(thumbless.system.broughtToFront.isEmpty == false)
         #expect(thumbless.system.broughtToFront.map(\.bundleID) == held.system.broughtToFront.map(\.bundleID))
@@ -140,7 +140,7 @@ import LauncherCore
             thumbless.system.bounces.map { [$0.app.bundleID.rawValue, "\($0.cap)", "\($0.limits)"] }
                 == held.system.bounces.map { [$0.app.bundleID.rawValue, "\($0.cap)", "\($0.limits)"] })
         #expect(thumbless.system.hidesOthers == held.system.hidesOthers)
-        if launch == .hidesOthers { #expect(thumbless.system.hidesOthers == [World.bundleID("Arc")]) }
+        if launch == .hidesOthers { #expect(thumbless.system.hidesOthers == [World.bundleID("Figma")]) }
     }
 
     @Test func anUnassignedCountFiresNothing() {
@@ -149,18 +149,15 @@ import LauncherCore
         expectNothingFires(in: world) { world.tapWithoutThumb(3) }
     }
 
-    @Test(arguments: [(60, true), (80, false)]) func aSingleFingerHasTheTapWindow(heldMS: Int, fires: Bool) {
-        let world = thumblessWorld()
-        expectFiring(fires ? ["Arc"] : [], in: world) {
-            world.hardware.touch(plain.tap(fingers: 1, hold: .milliseconds(heldMS)).frames, on: pad)
-        }
-    }
-
-    @Test func aStillTouchOfAFingerHeldForATapToClickFiresNothing() {
+    /// A single finger is too often ordinary pointer use: however brisk and still its tap, it fires nothing without the
+    /// thumb, and the 1-finger gesture still fires under the thumb.
+    @Test(arguments: [16, 40, 60]) func aSingleFingerNeverMakesAThumblessTap(heldMS: Int) {
         let world = thumblessWorld()
         expectNothingFires(in: world) {
-            world.hardware.touch(plain.tap(fingers: 1, hold: .milliseconds(100)).frames, on: pad)
+            world.hardware.touch(plain.tap(fingers: 1, hold: .milliseconds(heldMS)).frames, on: pad)
         }
+        world.tap(1)
+        #expect(fired(world) == apps(world, "Arc"))
     }
 
     /// Three fingers land 10 ms apart and each stays down `downMS`: the last lifts `downMS` + 20 ms after the first
@@ -218,14 +215,14 @@ import LauncherCore
         }
     }
 
-    /// A finger moves the pointer, lifts on its frame at 150 ms, and a still tap lands `gapMS` later.
+    /// A finger moves the pointer, lifts on its frame at 150 ms, and a still two-finger tap lands `gapMS` later.
     private func tapAfterContact(gapMS: Int) -> [TouchFrame] {
         [
             hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 40, 40)]),
             hand.frame(atMS: 100, [hand.contact(1, atMM: 60, 40)]),
             hand.frame(atMS: 150),
-            hand.frame(atMS: 150 + gapMS, [hand.contact(2, .landing, atMM: 62, 45)]),
-            hand.frame(atMS: 190 + gapMS, [hand.contact(2, atMM: 62, 45)]),
+            hand.frame(atMS: 150 + gapMS, [hand.contact(2, .landing, atMM: 62, 45), hand.contact(3, .landing, atMM: 70, 45)]),
+            hand.frame(atMS: 190 + gapMS, [hand.contact(2, atMM: 62, 45), hand.contact(3, atMM: 70, 45)]),
             hand.frame(atMS: 200 + gapMS),
         ]
     }
@@ -233,26 +230,29 @@ import LauncherCore
     @Test(arguments: [(80, false), (120, false), (190, false), (210, true), (400, true)])
     func aThumblessTapNeedsTheTrackpadQuietForTwoHundredMilliseconds(gapMS: Int, fires: Bool) {
         let world = thumblessWorld()
-        expectFiring(fires ? ["Arc"] : [], in: world) { world.hardware.touch(tapAfterContact(gapMS: gapMS), on: pad) }
+        expectFiring(fires ? ["Figma"] : [], in: world) { world.hardware.touch(tapAfterContact(gapMS: gapMS), on: pad) }
     }
 
     @Test func anEdgeContactRestingDoesNotBreakTheQuiet() {
         let world = thumblessWorld()
         let frames = [
             hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 60, 75.5)]),
-            hand.frame(atMS: 20, [hand.contact(1, atMM: 60, 75.5), hand.contact(2, .landing, atMM: 62, 45)]),
+            hand.frame(atMS: 20, [
+                hand.contact(1, atMM: 60, 75.5), hand.contact(2, .landing, atMM: 62, 45),
+                hand.contact(3, .landing, atMM: 70, 45),
+            ]),
             hand.frame(atMS: 60, [hand.contact(1, atMM: 60, 75.5)]),
         ]
         world.hardware.touch(frames, on: pad)
-        #expect(fired(world) == apps(world, "Arc"))
+        #expect(fired(world) == apps(world, "Figma"))
     }
 
     @Test(arguments: [(2.5, true), (3.5, false)]) func aFingerDraggingMoreThanThreeMillimetresIsNoTap(
         dragMM: Double, fires: Bool
     ) {
         let world = thumblessWorld()
-        expectFiring(fires ? ["Arc"] : [], in: world) {
-            world.hardware.touch(plain.tap(fingers: 1, hold: .milliseconds(50), dragMM: (dragMM, 0)).frames, on: pad)
+        expectFiring(fires ? ["Figma"] : [], in: world) {
+            world.hardware.touch(plain.tap(fingers: 2, hold: .milliseconds(50), dragMM: (dragMM, 0)).frames, on: pad)
         }
     }
 
@@ -269,20 +269,20 @@ import LauncherCore
     @Test func aFingerThatSlidAwayOrRestsKeepsASecondFingersTapFromFiring() {
         let sliding = thumblessWorld()
         let slid = plain.land(fingers: 1).slide(byMM: (10, 0), over: .milliseconds(300))
-            .tap(fingers: 1, atMM: (90, 45), hold: .milliseconds(50)).lift()
+            .tap(fingers: 2, atMM: (90, 45), hold: .milliseconds(50)).lift()
         expectNothingFires(in: sliding) { sliding.hardware.touch(slid.frames, on: pad) }
 
         let resting = thumblessWorld()
         expectNothingFires(in: resting) {
             resting.hardware.touch(
-                plain.land(fingers: 1).wait(.milliseconds(500)).tap(fingers: 1, atMM: (90, 45), hold: .milliseconds(50)).lift().frames, on: pad)
+                plain.land(fingers: 1).wait(.milliseconds(500)).tap(fingers: 2, atMM: (90, 45), hold: .milliseconds(50)).lift().frames, on: pad)
         }
     }
 
     @Test(arguments: [TouchScript.ClickTiming.onLanding, .firm, .midway])
     func aPressedTapFiresNothingAndItsClickPasses(click: TouchScript.ClickTiming) {
         let world = thumblessWorld(access: true)
-        world.hardware.touch(plain.tap(fingers: 1, hold: .milliseconds(50), click: click).wait(.milliseconds(250))
+        world.hardware.touch(plain.tap(fingers: 2, hold: .milliseconds(50), click: click).wait(.milliseconds(250))
                 .tap(fingers: 2, hold: .milliseconds(50)).frames, on: pad)
         #expect(world.hardware.pressVerdicts == [.pass, .pass])
         #expect(fired(world) == apps(world, "Figma"))
@@ -291,30 +291,30 @@ import LauncherCore
     @Test(arguments: [TouchScript.ClickTiming.onLanding, .firm, .midway])
     func aPressedTapWithoutAccessibilityFiresNothing(click: TouchScript.ClickTiming) {
         let world = thumblessWorld()
-        expectNothingFires(in: world) { world.hardware.touch(plain.tap(fingers: 1, hold: .milliseconds(50), click: click).frames, on: pad)
+        expectNothingFires(in: world) { world.hardware.touch(plain.tap(fingers: 2, hold: .milliseconds(50), click: click).frames, on: pad)
         }
     }
 
     @Test(arguments: [true, false]) func aClickAfterTheLiftFrameDoesNotCancelTheGesture(access: Bool) {
         let world = thumblessWorld(access: access)
         let frames = [
-            hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 62, 45)]),
-            hand.frame(atMS: 30, [hand.contact(1, atMM: 62, 45)]),
+            hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 62, 45), hand.contact(2, .landing, atMM: 70, 45)]),
+            hand.frame(atMS: 30, [hand.contact(1, atMM: 62, 45), hand.contact(2, atMM: 70, 45)]),
             hand.frame(atMS: 60, [], press: .click),
         ]
         world.hardware.touch(frames, on: pad)
-        #expect(fired(world) == apps(world, "Arc"))
+        #expect(fired(world) == apps(world, "Figma"))
     }
 
     @Test func edgeContactsDoNotCountAndAPalmDoesNotSpoilATap() {
         let world = thumblessWorld()
         let script = plain.land(fingers: 1, atMM: (60, 75.5)).wait(.milliseconds(600))
-            .tap(fingers: 2, hold: .milliseconds(50)).wait(.milliseconds(100)).tap(fingers: 1, hold: .milliseconds(50)).lift()
+            .tap(fingers: 2, hold: .milliseconds(50)).wait(.milliseconds(200)).tap(fingers: 3, hold: .milliseconds(50)).lift()
         world.hardware.touch(script.frames, on: pad)
-        #expect(fired(world) == apps(world, "Figma", "Arc"))
+        #expect(fired(world) == apps(world, "Figma", "Notion"))
 
         let lone = thumblessWorld()
-        expectNothingFires(in: lone) { lone.hardware.touch(plain.tap(fingers: 1, atMM: (60, 75.5), hold: .milliseconds(50)).frames, on: pad) }
+        expectNothingFires(in: lone) { lone.hardware.touch(plain.tap(fingers: 2, atMM: (40, 75.5), hold: .milliseconds(50)).frames, on: pad) }
     }
 
     @Test func fingersLandingAndLiftingOneByOneCountOnceEach() {
@@ -386,18 +386,18 @@ import LauncherCore
 
     @Test func aTapInTheAnchorCornerFiresNothingAndTheCornerFollowsTheSettingAndTheTrackpad() {
         let corner = thumblessWorld()
-        expectNothingFires(in: corner) { corner.tapWithoutThumb(1, atMM: (10, 10)) }
+        expectNothingFires(in: corner) { corner.tapWithoutThumb(2, atMM: (10, 10)) }
 
         let bottom = thumblessWorld()
         bottom.launcher.setThumbCorner(.bottomLeft)
-        expectNothingFires(in: bottom) { bottom.tapWithoutThumb(1, atMM: (10, 66.8)) }
-        bottom.tapWithoutThumb(1, atMM: (10, 10))
-        #expect(fired(bottom) == apps(bottom, "Arc"))
+        expectNothingFires(in: bottom) { bottom.tapWithoutThumb(2, atMM: (10, 66.8)) }
+        bottom.tapWithoutThumb(2, atMM: (10, 10))
+        #expect(fired(bottom) == apps(bottom, "Figma"))
 
         let mixed = thumblessWorld(attached: [.macBook14, .magicTrackpad])
-        expectNothingFires(in: mixed) { mixed.tapWithoutThumb(1, on: .magicTrackpad, atMM: (10, 105)) }
-        mixed.tapWithoutThumb(1, on: .magicTrackpad, atMM: (10, 10))
-        #expect(fired(mixed) == apps(mixed, "Arc"))
+        expectNothingFires(in: mixed) { mixed.tapWithoutThumb(2, on: .magicTrackpad, atMM: (10, 105)) }
+        mixed.tapWithoutThumb(2, on: .magicTrackpad, atMM: (10, 10))
+        #expect(fired(mixed) == apps(mixed, "Figma"))
         #expect(mixed.hardware.feedback == [Trackpad.magicTrackpad.id])
     }
 
@@ -428,43 +428,43 @@ import LauncherCore
     @Test func aFingerReportedAsLandingAgainUnderItsOldIDEndsTheTapAndStartsNoSecondOne() {
         let world = thumblessWorld()
         let frames = [
-            hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 62, 45)]),
-            hand.frame(atMS: 30, [hand.contact(1, .landing, atMM: 62, 45)]),
+            hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 62, 45), hand.contact(2, .landing, atMM: 70, 45)]),
+            hand.frame(atMS: 30, [hand.contact(1, .landing, atMM: 62, 45), hand.contact(2, .landing, atMM: 70, 45)]),
             hand.frame(atMS: 60),
         ]
         world.hardware.touch(frames, on: pad)
-        #expect(fired(world) == apps(world, "Arc"))
+        #expect(fired(world) == apps(world, "Figma"))
     }
 
     @Test func aFingerLandingOnTheFrameAnotherLiftsStartsNoNewTap() {
         let world = thumblessWorld()
         let frames = [
-            hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 62, 45)]),
-            hand.frame(atMS: 30, [hand.contact(2, .landing, atMM: 80, 45)]),
+            hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 62, 45), hand.contact(2, .landing, atMM: 70, 45)]),
+            hand.frame(atMS: 30, [hand.contact(3, .landing, atMM: 80, 45), hand.contact(4, .landing, atMM: 88, 45)]),
             hand.frame(atMS: 60),
         ]
         world.hardware.touch(frames, on: pad)
-        #expect(fired(world) == apps(world, "Arc"))
+        #expect(fired(world) == apps(world, "Figma"))
     }
 
     @Test func aContactLandingInTheCornerOnTheLiftFrameBelongsToWhatComesNext() {
         let world = thumblessWorld()
         let frames = [
-            hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 62, 45)]),
+            hand.frame(atMS: 0, [hand.contact(1, .landing, atMM: 62, 45), hand.contact(3, .landing, atMM: 70, 45)]),
             hand.frame(atMS: 50, [hand.contact(2, .landing, atMM: 10, 10)]),
             hand.frame(atMS: 100),
         ]
         world.hardware.touch(frames, on: pad)
-        #expect(fired(world) == apps(world, "Arc"))
+        #expect(fired(world) == apps(world, "Figma"))
     }
 
     @Test func aThumblessTapBlocksNothingAndMacOSStillMakesItsTapAction() {
         let world = thumblessWorld(access: true)
-        for frame in plain.tap(fingers: 1, hold: .milliseconds(50)).frames {
+        for frame in plain.tap(fingers: 2, hold: .milliseconds(50)).frames {
             world.hardware.touch([frame], on: pad)
             #expect(world.hardware.isGatedPortOn == false)
         }
-        #expect(fired(world) == apps(world, "Arc"))
+        #expect(fired(world) == apps(world, "Figma"))
         expectClickPasses(in: world, number: 91)
     }
 
@@ -482,7 +482,7 @@ import LauncherCore
         #expect(fired(lookUp) == apps(lookUp, "Notion"))
 
         let other = thumblessWorld(access: true)
-        other.tapWithoutThumb(1)
+        other.tapWithoutThumb(2)
         #expect(other.hardware.scroll(.fingers(.began)) == .pass)
         #expect(other.hardware.offer(.dockSwipe(.began, .gesture)) == .notSent)
         other.hardware.touch(plain.tap(fingers: 1, hold: .milliseconds(50), click: .firm).frames, on: pad)
@@ -504,12 +504,12 @@ import LauncherCore
 
     @Test func tappingTheSwitchTurnsItOnAndTheGestureStillFires() {
         let world = thumblessWorld(access: true)
-        world.tapWithoutThumb(1)
+        world.tapWithoutThumb(2)
         world.launcher.setHoldThumb(on: true)
         #expect(world.launcher.isHoldThumbOn)
-        #expect(fired(world) == apps(world, "Arc"))
-        world.tapWithoutThumb(1)
-        #expect(fired(world) == apps(world, "Arc"))
+        #expect(fired(world) == apps(world, "Figma"))
+        world.tapWithoutThumb(2)
+        #expect(fired(world) == apps(world, "Figma"))
     }
 
     @Test(arguments: [true, false]) func aTapUnderAThumbIsTheSameWhateverTheSetting(holdThumb: Bool) {
@@ -555,23 +555,23 @@ import LauncherCore
 
     @Test func theSettingAppliesToTheNextTapInBothDirectionsOnOneLauncher() {
         let world = thumblessWorld(holdThumb: true)
-        expectNothingFires(in: world) { world.tapWithoutThumb(1) }
+        expectNothingFires(in: world) { world.tapWithoutThumb(2) }
         world.launcher.setHoldThumb(on: false)
-        world.tapWithoutThumb(1)
-        #expect(fired(world) == apps(world, "Arc"))
+        world.tapWithoutThumb(2)
+        #expect(fired(world) == apps(world, "Figma"))
         world.launcher.setHoldThumb(on: true)
-        world.tapWithoutThumb(1)
-        #expect(fired(world) == apps(world, "Arc"))
+        world.tapWithoutThumb(2)
+        #expect(fired(world) == apps(world, "Figma"))
     }
 
     @Test func aFlipWhileAFingerIsDownDropsThatTouchAndTheNextTapFires() {
         let world = thumblessWorld(holdThumb: true)
-        let down = plain.land(fingers: 1).wait(.milliseconds(30))
+        let down = plain.land(fingers: 2).wait(.milliseconds(30))
         world.play(down)
         world.launcher.setHoldThumb(on: false)
         expectNothingFires(in: world) { world.play(down.wait(.milliseconds(20)).lift()) }
-        world.tapWithoutThumb(1)
-        #expect(fired(world) == apps(world, "Arc"))
+        world.tapWithoutThumb(2)
+        #expect(fired(world) == apps(world, "Figma"))
     }
 
     @Test func theChoiceIsSavedAtOnceAndSurvivesARelaunch() {
@@ -581,8 +581,8 @@ import LauncherCore
         world.relaunch()
         world.launcher.start()
         #expect(world.launcher.isHoldThumbOn == false)
-        world.tapWithoutThumb(1)
-        #expect(fired(world) == apps(world, "Arc"))
+        world.tapWithoutThumb(2)
+        #expect(fired(world) == apps(world, "Figma"))
         world.launcher.openedByHand()
         #expect(world.launcher.isHoldThumbOn == false)
     }
@@ -621,7 +621,7 @@ import LauncherCore
         #expect(relaunched.isHoldThumbOn)
         #expect(relaunched.isLaunchAnimationOn == false)
         #expect(everyRowIsPresent(relaunched))
-        expectNothingFires(in: world) { world.tapWithoutThumb(1) }
+        expectNothingFires(in: world) { world.tapWithoutThumb(2) }
         world.tap(1)
         #expect(fired(world) == apps(world, "Arc"))
     }

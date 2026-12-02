@@ -17,15 +17,14 @@ package enum GestureRules {
     static let edgeBandTop = 0.40
     /// First finger down to last finger up.
     static let maxTapDuration = Duration.milliseconds(400)
-    /// First finger down to last finger up, for a tap with no thumb (Hold thumb off), by the tap's finger count. Much
-    /// shorter than `maxTapDuration`: with no thumb to say the touch is meant, only a brisk tap can be told from
-    /// ordinary use. More fingers take longer to land and lift together. Deliberate taps recorded on a real trackpad
-    /// ran at most: 64 ms (1 finger), 88 ms (2), 72 ms (3), 120 ms (4) and 160 ms (5); a still one-finger tap to click
-    /// ran 104 ms. Inclusive.
+    /// First finger down to last finger up, for a tap with no thumb (Hold thumb off), by the tap's finger count, two to
+    /// five: a single finger never makes a thumbless tap. Much shorter than `maxTapDuration`: with no thumb to say the
+    /// touch is meant, only a brisk tap can be told from ordinary use. More fingers take longer to land and lift
+    /// together. Deliberate taps recorded on a real trackpad ran at most 88 ms (2 fingers), 72 ms (3), 120 ms (4) and
+    /// 160 ms (5). Inclusive.
     static func maxThumblessTapDuration(fingers: Int) -> Duration {
         switch fingers {
-        case ...1: .milliseconds(70)
-        case 2: .milliseconds(100)
+        case ...2: .milliseconds(100)
         case 3: .milliseconds(120)
         case 4: .milliseconds(150)
         default: .milliseconds(200)
