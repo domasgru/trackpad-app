@@ -167,6 +167,19 @@ final class LaunchRecord: Sendable {
         return settings
     }
 
+    /// Version 1.2.0 run over this Mac's record: it reads the `settings` key, applies `change`, and writes back only
+    /// that key, as it knows no other.
+    @discardableResult
+    func version120Saves(
+        sourceLocation: SourceLocation = #_sourceLocation, _ change: (inout PersistenceTests.Version120Settings) -> Void
+    ) throws -> PersistenceTests.Version120Settings {
+        let bytes = try #require(settingsRecordBytes(), sourceLocation: sourceLocation)
+        var settings = try PropertyListDecoder().decode(PersistenceTests.Version120Settings.self, from: bytes)
+        change(&settings)
+        seedSettingsRecord(try Fixtures.binaryPlist(settings))
+        return settings
+    }
+
     /// The saved record exactly as stored.
     func settingsRecordBytes() -> Data? {
         UserDefaults(suiteName: suiteName)!.data(forKey: "settings")
@@ -231,9 +244,9 @@ final class LaunchRecord: Sendable {
     }
 
     /// A tap of `fingers` with no thumb, brisk enough to be a thumbless tap. Taps made this way can follow one
-    /// another: each starts 200 ms after the last frame delivered on that trackpad, so the quiet rule holds.
+    /// another: each starts 300 ms after the last frame delivered on that trackpad, so the quiet rule holds.
     func tapWithoutThumb(_ fingers: Int, on trackpad: Trackpad = .macBook14, atMM point: (x: Double, y: Double) = (62, 45)) {
-        let quietMS = (delivered[trackpad.id]).map { Int((($0 - 1.0) * 1000).rounded()) + 200 } ?? 0
+        let quietMS = (delivered[trackpad.id]).map { Int((($0 - 1.0) * 1000).rounded()) + 300 } ?? 0
         play(
             TouchScript(trackpad.surface).wait(.milliseconds(quietMS))
                 .tap(fingers: fingers, atMM: point, hold: .milliseconds(50)),

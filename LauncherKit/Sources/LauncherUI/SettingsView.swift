@@ -55,7 +55,6 @@ struct SettingsView: View {
 
     var body: some View {
         let drawn = launcher.drawnThumbCorner
-        let gestureThumb = launcher.gestureThumbCorner
         let updateCard = UpdatesPreview.card(updater.card, isAutomaticUpdatesOn: updater.isAutomaticUpdatesOn)
         VStack(spacing: 0) {
             if updateCard != nil || launcher.showsAccessibilityHint {
@@ -77,8 +76,11 @@ struct SettingsView: View {
                 Section {
                     FormRows {
                         ForEach(launcher.rows) { row in
-                            GestureRowView(row: row, thumb: gestureThumb, launcher: launcher, actions: actions)
+                            GestureRowView(
+                                row: row, thumb: launcher.thumbCorner(drawnFor: row.gesture), launcher: launcher,
+                                actions: actions)
                         }
+                        if launcher.showsSplitPadding { SplitPaddingRow(launcher: launcher) }
                         Toggle(
                             isOn: Binding(
                                 get: { launcher.isLaunchAnimationOn }, set: { launcher.setLaunchAnimation(on: $0) })
@@ -120,8 +122,7 @@ struct SettingsView: View {
             .padding(.bottom, -Self.formMargins.bottom)
             .padding(.horizontal, Self.inset - Self.formMargins.side)
             .overlay(alignment: .topLeading) {
-                FirstGestureArt(
-                    thumb: gestureThumb, showsTapHand: launcher.showsTapHand, showsHoldHand: launcher.showsHoldHand)
+                FirstGestureArt(thumb: launcher.thumbCorner(drawnFor: .one), showsHandGuide: launcher.showsHandGuide)
                     .padding(.leading, Self.inset)
             }
             // Under its neighbours, so the margins it lays over them never cover or take their clicks.
@@ -282,9 +283,7 @@ struct GestureRowView: View {
 /// and the group. It takes no clicks.
 struct FirstGestureArt: View {
     let thumb: ThumbCorner?
-    let showsTapHand: Bool
-    /// Only ever true together with `showsTapHand`.
-    let showsHoldHand: Bool
+    let showsHandGuide: Bool
 
     /// The picture's top-left corner from the group's, and its width.
     private static let picture = (x: CGFloat(-12), y: CGFloat(-1), width: CGFloat(137))
@@ -300,8 +299,8 @@ struct FirstGestureArt: View {
             .frame(width: SettingsView.groupWidth, height: Self.rowHeight, alignment: .topLeading)
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: GroupStyle.cornerRadius))
             .accessibilityHidden(true)
-            if showsTapHand {
-                HandGuide(showsHoldHand: showsHoldHand)
+            if showsHandGuide {
+                HandGuide()
             }
         }
         .frame(width: SettingsView.groupWidth, height: Self.rowHeight, alignment: .topLeading)
@@ -309,33 +308,24 @@ struct FirstGestureArt: View {
     }
 }
 
-/// The hands and labels over the first picture: the right hand taps the trackpad's centre, and, while the thumb is
-/// held, the left hand holds its top-left corner.
+/// The hands and labels over the first picture: the left hand holds the trackpad's top-left corner and the right hand
+/// taps its centre.
 struct HandGuide: View {
-    let showsHoldHand: Bool
-
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if showsHoldHand {
-                BundleImage.view("left-hand", type: "png", width: 52.48)
-                    .opacity(0.9)
-                    .offset(x: -11.5, y: 10.5)
-            }
+            BundleImage.view("left-hand", type: "png", width: 52.48)
+                .opacity(0.9)
+                .offset(x: -11.5, y: 10.5)
             BundleImage.view("right-hand", type: "png", width: 60)
                 .opacity(0.9)
                 .offset(x: 54.5, y: 26)
-            if showsHoldHand {
-                HandLabel(text: "Hold", dot: .hold)
-                    .offset(x: -11, y: 49)
-            }
+            HandLabel(text: "Hold", dot: .hold)
+                .offset(x: -11, y: 49)
             HandLabel(text: "Tap", dot: .tap)
                 .offset(x: 82, y: 65)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            showsHoldHand
-                ? "The filled dot is the thumb you hold, the ringed dots are fingers that tap"
-                : "The ringed dots are fingers that tap")
+        .accessibilityLabel("The filled dot is the thumb you hold, the ringed dots are fingers that tap")
     }
 }
 

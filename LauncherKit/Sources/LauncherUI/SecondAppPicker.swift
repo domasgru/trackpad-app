@@ -75,7 +75,8 @@ final class SecondSlotView: NSView {
     /// From the minus button to the picker's frame, whose own 12 pt of leading inset make the design's 12 pt gap.
     static let gapBeforePicker = 12 - AppPicker.contentInsets.leading
 
-    let plusButton = AddAppButton()
+    let plusButton = CircleMenuButton(
+        image: CircleSymbol.image("plus.circle.fill", label: Copy.addSecondApp), label: Copy.addSecondApp)
     let minusButton: NSButton
     let picker = PickerButton()
     var remove: () -> Void = {}
@@ -150,14 +151,15 @@ final class SecondSlotView: NSView {
     }
 }
 
-/// The plus button: a borderless pop-up button that draws only the plus symbol, no bezel and no chevrons. Being the
-/// system's pop-up button, its menu draws, places and tracks as the picker's does; its coordinator fills the menu.
-final class AddAppButton: NSPopUpButton {
-    init() {
+/// The plus button, and the padding menu's: a borderless pop-up button that draws only its one picture, no bezel and no
+/// arrow. Being the system's pop-up button, its menu draws, places and tracks as the picker's does; its owner fills the
+/// menu.
+final class CircleMenuButton: NSPopUpButton {
+    init(image: NSImage?, label: String) {
         super.init(frame: NSRect(x: 0, y: 0, width: CircleSymbol.side, height: CircleSymbol.side), pullsDown: false)
         guard let cell = cell as? NSPopUpButtonCell else { preconditionFailure("NSPopUpButton without its cell") }
         cell.usesItemFromMenu = false
-        // Nothing is ever checked: the second slot holds no app while the plus shows.
+        // The button never selects an item, so the menu always opens with its first item over the button.
         cell.altersStateOfSelectedItem = false
         cell.arrowPosition = .noArrow
         cell.imagePosition = .imageOnly
@@ -165,10 +167,10 @@ final class AddAppButton: NSPopUpButton {
         isBordered = false
         menu?.autoenablesItems = false
         let display = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-        display.image = CircleSymbol.image("plus.circle.fill", label: Copy.addSecondApp)
+        display.image = image
         cell.menuItem = display
-        toolTip = Copy.addSecondApp
-        setAccessibilityLabel(Copy.addSecondApp)
+        toolTip = label
+        setAccessibilityLabel(label)
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }

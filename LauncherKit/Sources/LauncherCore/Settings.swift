@@ -88,6 +88,7 @@ private enum HandMode: String, Codable {
     private let defaults: UserDefaults
     private let key = "settings"
     private let externalCornerKey = "externalThumbCorner"
+    private let splitPaddingKey = "splitScreenPadding"
     private let automaticUpdatesOffKey = "automaticUpdatesOff"
 
     public init(defaults: UserDefaults) {
@@ -124,6 +125,21 @@ private enum HandMode: String, Codable {
 }
 
 extension SettingsStore {
+    /// The split padding: one integer under its own key beside the record, because the previous version rewrites the
+    /// whole record from the fields it knows. No key or a value that is not an integer reads as 0; an integer is
+    /// clamped by `SplitPadding`. Neither ends nor fakes a first run.
+    func loadSplitPadding() -> SplitPadding {
+        guard let number = defaults.object(forKey: splitPaddingKey) as? NSNumber,
+            CFGetTypeID(number) != CFBooleanGetTypeID(), !CFNumberIsFloatType(number)
+        else { return .zero }
+        return SplitPadding(Int(clamping: number.int64Value))
+    }
+
+    /// One synchronous write, on a change only.
+    func saveSplitPadding(_ padding: SplitPadding) {
+        defaults.set(padding.points, forKey: splitPaddingKey)
+    }
+
     /// The Automatic updates switch: one key beside the record, `automaticUpdatesOff`, whose presence is the fact.
     /// Absent: on, so a new install and an upgrade need no code. Present, whatever it holds: off, so a value this
     /// build cannot read never turns automatic requests back on. A version that does not know the key never rewrites

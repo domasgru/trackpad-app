@@ -68,6 +68,20 @@ public enum Copy {
     public static let addSecondApp = "Add a second app"
     public static let removeSecondApp = "Remove the second app"
 
+    /// The split screen padding row: its title, the unit after the number, and the menu's four choices.
+    public static let splitScreenPadding = "Split screen padding"
+    public static let pointsUnit = "pt"
+    public static func splitPaddingTitle(_ choice: SplitPaddingChoice) -> String {
+        let name: String
+        switch choice {
+        case .none: return "None"
+        case .small: name = "Small"
+        case .medium: name = "Medium"
+        case .large: name = "Large"
+        }
+        return "\(name) (\(choice.padding.points) \(pointsUnit))"
+    }
+
     /// The window switcher's card for an app with one window, or none.
     public static let noOtherWindowsTitle = "No other windows"
     public static func noOtherWindowsMessage(of app: String) -> String { "\(app) has no other windows on this desktop." }
