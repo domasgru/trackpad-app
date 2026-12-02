@@ -33,3 +33,11 @@
 - plan-reviewer: T20(d)'s second half tested a state that cannot happen → dropped.
 - plan-reviewer: "focus leaves the field" was never checked in the running window → by-hand step 8 (Tab, and another app's window); the Strategy lists what rests on by-hand checks alone.
 - plan-reviewer: one existing test builds the rectangles outside a helper → the wording now says every place they are built.
+
+## Implement
+- plan review: focus reset ran before the window was key, so the field could still take focus on activation → the shell clears the first responder in `windowDidBecomeKey` after an opening from closed (by-hand steps 4 and 5 confirm it).
+- plan review: T16 bypassed `Launcher`; T17 allowed 2 pt of overlap; T18 checked alpha only → T16 goes through `setSplitPadding(typed:)`, T17 asserts no overlap, T18 asserts the chevron is black.
+- standards: `!` inside `#expect` and force-unwraps in the new tests → `== false` and `#require`.
+- standards: string-switched `happen(_:)` with a `default: terminate()` → `SplitPaddingBench.Moment` enum, T20 parameterized over its cases.
+- standards: menu choice stored as an Int tag; padding numbers typed twice in `Copy` → `representedObject` holds the choice; titles built from the choice's points.
+- standards: zero padding spelled three ways; fixtures named `a`–`e`; plist encoder set up three times; 1.2.0 fixture inside `PersistenceTests`; a looping choices test → `.zero` everywhere, descriptive fixture names, `Fixtures.binaryPlist`, `Version120Settings.swift`, parameterized tests.

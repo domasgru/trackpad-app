@@ -160,6 +160,13 @@ struct HandFrames {
 }
 
 enum Fixtures {
+    /// `value` as the binary property list the settings record is stored as.
+    static func binaryPlist(_ value: some Encodable) throws -> Data {
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        return try encoder.encode(value)
+    }
+
     /// The record the build before the switcher saved: thumb corner and gestures 1...4, no other keys.
     static func recordSavedByPlan002(handMode: String = "right", two: AppEntry? = nil) -> Data {
         struct Saved: Codable {

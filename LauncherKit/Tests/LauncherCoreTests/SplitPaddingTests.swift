@@ -66,7 +66,7 @@ import Testing
 
     @Test func anEqualPaddingWritesNothing() {
         let world = world(running: [])
-        world.launcher.setSplitPadding(SplitPadding())
+        world.launcher.setSplitPadding(.zero)
         #expect(world.suiteDomain()["splitScreenPadding"] == nil)
     }
 
@@ -137,9 +137,7 @@ import Testing
         settings.hasAskedForScreenRecording = true
         settings.isHideBackgroundAppsOn = true
         settings.isHoldThumbOn = false
-        let encoder = PropertyListEncoder()
-        encoder.outputFormat = .binary
-        return try encoder.encode(settings)
+        return try Fixtures.binaryPlist(settings)
     }
 
     @Test func settingsSavedBy120OpenWithPaddingZeroAndEverythingElseKept() throws {
@@ -150,7 +148,7 @@ import Testing
         world.relaunch().start()
 
         let launcher = world.launcher
-        #expect(launcher.splitPadding == SplitPadding())
+        #expect(launcher.splitPadding == .zero)
         #expect(
             try launcher.rows.first { $0.gesture == .one }?.apps
                 == .two(first: .present(world.app("Notes")), second: .present(world.app("Safari"))))
@@ -185,12 +183,12 @@ import Testing
         #expect(old.assignments[.two]?.second == nil)
         #expect(old.handMode == .left)
         #expect(old.isThumbAtBottom)
-        #expect(!old.isLaunchAnimationOn)
-        #expect(!old.isSwipeOn)
-        #expect(!old.isSwapOn)
+        #expect(old.isLaunchAnimationOn == false)
+        #expect(old.isSwipeOn == false)
+        #expect(old.isSwapOn == false)
         #expect(old.isWindowSwipeOn)
         #expect(old.isHideBackgroundAppsOn)
-        #expect(!old.isHoldThumbOn)
+        #expect(old.isHoldThumbOn == false)
     }
 
     @Test func aSaveBy120LeavesThePaddingAndEveryOtherSettingAsTheyWere() throws {

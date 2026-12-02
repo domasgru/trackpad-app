@@ -35,16 +35,16 @@ import Testing
 
     @Test func theControlLaysOutTheFieldTheUnitAndTheMenuButton() throws {
         let bench = SplitPaddingBench()
-        let view = bench.view!
+        let view: SplitPaddingView = bench.view
         #expect(bench.fieldText == "0")
         #expect(bench.field.isEditable)
         #expect(bench.field.isBezeled)
         #expect(bench.field.alignment == .right)
         #expect(bench.field.frame.width == 44)
         #expect(view.unit.stringValue == "pt")
-        #expect(!view.unit.isEditable)
-        #expect(!view.unit.isBezeled)
-        #expect(view.unit.frame.minX > bench.field.frame.maxX - 2)
+        #expect(view.unit.isEditable == false)
+        #expect(view.unit.isBezeled == false)
+        #expect(view.unit.frame.minX >= bench.field.frame.maxX)
         #expect(view.menuButton.frame.size == CGSize(width: 20, height: 20))
         #expect(view.menuButton.frame.maxX == view.bounds.maxX)
         #expect(bench.field.accessibilityLabel() == Copy.splitScreenPadding)
@@ -73,39 +73,44 @@ import Testing
         let fill = try colour(in: rep, atPoint: 3, middle)
         #expect(abs(fill.alphaComponent - 0.078) < 0.02, "fill alpha \(fill.alphaComponent)")
         #expect(fill.redComponent + fill.greenComponent + fill.blueComponent < 0.05)
-        var darkest = 0.0
+        var darkest = fill
         for px in 0..<16 {
             for py in 0..<24 {
-                darkest = max(darkest, try colour(in: rep, atPoint: 6 + CGFloat(px) / 2, 4 + CGFloat(py) / 2).alphaComponent)
+                let pixel = try colour(in: rep, atPoint: 6 + CGFloat(px) / 2, 4 + CGFloat(py) / 2)
+                if pixel.alphaComponent > darkest.alphaComponent { darkest = pixel }
             }
         }
-        #expect(abs(darkest - 0.85) < 0.06, "chevron alpha \(darkest)")
+        #expect(abs(darkest.alphaComponent - 0.85) < 0.06, "chevron alpha \(darkest.alphaComponent)")
+        for (name, channel) in [("red", darkest.redComponent), ("green", darkest.greenComponent), ("blue", darkest.blueComponent)] {
+            #expect(channel * 255 <= 6, "chevron \(name) \(channel * 255)")
+        }
     }
 
-    @Test func theMenuListsTheChoicesAndTicksTheOneInForce() {
+    @Test func theMenuListsTheChoicesAndTicksTheOneInForce() throws {
         let bench = SplitPaddingBench()
         let titles = ["None", "Small (8 pt)", "Medium (16 pt)", "Large (24 pt)"]
-        var menu = bench.openMenu()
+        var menu = try bench.openMenu()
         #expect(menu.items.map(\.title) == titles)
         #expect(menu.items.map { $0.state == .on } == [true, false, false, false])
-        #expect((bench.view.menuButton.cell as! NSPopUpButtonCell).pullsDown == false)
+        let cell = try #require(bench.view.menuButton.cell as? NSPopUpButtonCell)
+        #expect(cell.pullsDown == false)
         #expect(bench.view.menuButton.indexOfSelectedItem == 0)
 
         bench.type("8")
         bench.pressReturn()
-        menu = bench.openMenu()
+        menu = try bench.openMenu()
         #expect(menu.items.map { $0.state == .on } == [false, true, false, false])
         #expect(bench.view.menuButton.indexOfSelectedItem == 0)
 
         bench.type("12")
         bench.pressReturn()
-        menu = bench.openMenu()
+        menu = try bench.openMenu()
         #expect(menu.items.allSatisfy { $0.state == .off })
         #expect(bench.view.menuButton.indexOfSelectedItem == 0)
 
         let typed = SplitPaddingBench()
         typed.type("8")
-        let opened = typed.openMenu()
+        let opened = try typed.openMenu()
         #expect(opened.items.map { $0.state == .on } == [false, true, false, false])
         #expect(typed.view.menuButton.indexOfSelectedItem == 0)
     }
@@ -118,20 +123,20 @@ import Testing
         #expect(bench.sentTexts.isEmpty)
     }
 
-    @Test(arguments: ["return", "focus", "menu", "key", "terminate"])
-    func typedTextTakesEffectAtEachMoment(moment: String) {
+    @Test(arguments: SplitPaddingBench.Moment.allCases)
+    func typedTextTakesEffectAtEachMoment(moment: SplitPaddingBench.Moment) throws {
         let bench = SplitPaddingBench(padding: 16)
         bench.type("24")
-        bench.happen(moment)
+        try bench.happen(moment)
         #expect(bench.sentTexts == ["24"])
         #expect(bench.fieldText == "24")
     }
 
-    @Test(arguments: ["return", "focus", "menu", "key", "terminate"])
-    func nothingTypedSendsNothing(moment: String) {
+    @Test(arguments: SplitPaddingBench.Moment.allCases)
+    func nothingTypedSendsNothing(moment: SplitPaddingBench.Moment) throws {
         let bench = SplitPaddingBench(padding: 16)
         bench.window.makeFirstResponder(bench.field)
-        bench.happen(moment)
+        try bench.happen(moment)
         #expect(bench.sentTexts.isEmpty)
         #expect(bench.fieldText == "16")
     }
@@ -174,13 +179,17 @@ import Testing
 }
 
 extension SplitPaddingBench {
-    func happen(_ moment: String) {
+    enum Moment: CaseIterable {
+        case returnPressed, focusLeaves, menuOpens, windowResignsKey, appTerminates
+    }
+
+    func happen(_ moment: Moment) throws {
         switch moment {
-        case "return": pressReturn()
-        case "focus": moveFocusAway()
-        case "menu": _ = openMenu()
-        case "key": resignKey()
-        default: terminate()
+        case .returnPressed: pressReturn()
+        case .focusLeaves: moveFocusAway()
+        case .menuOpens: _ = try openMenu()
+        case .windowResignsKey: resignKey()
+        case .appTerminates: terminate()
         }
     }
 }

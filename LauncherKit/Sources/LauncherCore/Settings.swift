@@ -131,7 +131,7 @@ extension SettingsStore {
     func loadSplitPadding() -> SplitPadding {
         guard let number = defaults.object(forKey: splitPaddingKey) as? NSNumber,
             CFGetTypeID(number) != CFBooleanGetTypeID(), !CFNumberIsFloatType(number)
-        else { return SplitPadding() }
+        else { return .zero }
         return SplitPadding(Int(clamping: number.int64Value))
     }
 

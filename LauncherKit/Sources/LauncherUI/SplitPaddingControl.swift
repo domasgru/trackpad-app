@@ -100,7 +100,7 @@ final class SplitPaddingView: NSView, NSTextFieldDelegate, NSMenuDelegate {
             let item = NSMenuItem(
                 title: Copy.splitPaddingTitle(choice), action: #selector(picked(_:)), keyEquivalent: "")
             item.target = self
-            item.tag = choice.padding.points
+            item.representedObject = choice
             menu?.addItem(item)
         }
         for subview in [field, unit, menuButton] { addSubview(subview) }
@@ -193,12 +193,13 @@ final class SplitPaddingView: NSView, NSTextFieldDelegate, NSMenuDelegate {
     /// with its first item over the button.
     func menuNeedsUpdate(_ menu: NSMenu) {
         endEditing()
-        let current = shown.choice?.padding.points
-        for item in menu.items { item.state = item.tag == current ? .on : .off }
+        let current = shown.choice
+        for item in menu.items { item.state = (item.representedObject as? SplitPaddingChoice) == current ? .on : .off }
     }
 
     @objc private func picked(_ item: NSMenuItem) {
-        let padding = SplitPadding(item.tag)
+        guard let choice = item.representedObject as? SplitPaddingChoice else { return }
+        let padding = choice.padding
         show(padding)
         pick(padding)
     }

@@ -72,12 +72,14 @@ public enum Copy {
     public static let splitScreenPadding = "Split screen padding"
     public static let pointsUnit = "pt"
     public static func splitPaddingTitle(_ choice: SplitPaddingChoice) -> String {
+        let name: String
         switch choice {
-        case .none: "None"
-        case .small: "Small (8 pt)"
-        case .medium: "Medium (16 pt)"
-        case .large: "Large (24 pt)"
+        case .none: return "None"
+        case .small: name = "Small"
+        case .medium: name = "Medium"
+        case .large: name = "Large"
         }
+        return "\(name) (\(choice.padding.points) \(pointsUnit))"
     }
 
     /// The window switcher's card for an app with one window, or none.

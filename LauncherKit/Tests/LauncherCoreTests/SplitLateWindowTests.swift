@@ -4,8 +4,8 @@ import Testing
 
 @MainActor @Suite struct SplitLateWindowTests {
     private func B(_ name: String) -> BundleID { World.bundleID(name) }
-    private func L(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .left, display: display, padding: SplitPadding()) }
-    private func R(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .right, display: display, padding: SplitPadding()) }
+    private func L(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .left, display: display, padding: .zero) }
+    private func R(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .right, display: display, padding: .zero) }
 
     private struct Placed: Equatable {
         let app: BundleID

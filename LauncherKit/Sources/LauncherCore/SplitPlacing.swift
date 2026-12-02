@@ -44,7 +44,7 @@ public enum SplitPaddingChoice: CaseIterable, Sendable {
 
     public var padding: SplitPadding {
         switch self {
-        case .none: SplitPadding(0)
+        case .none: .zero
         case .small: SplitPadding(8)
         case .medium: SplitPadding(16)
         case .large: SplitPadding(24)

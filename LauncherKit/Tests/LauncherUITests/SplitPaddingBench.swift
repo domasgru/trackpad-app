@@ -75,8 +75,8 @@ final class SplitPaddingBench {
 
     func moveFocusAway() { window.makeFirstResponder(nil) }
 
-    func openMenu() -> NSMenu {
-        let menu = view.menuButton.menu!
+    func openMenu() throws -> NSMenu {
+        let menu = try #require(view.menuButton.menu)
         menu.delegate?.menuNeedsUpdate?(menu)
         return menu
     }
@@ -94,7 +94,7 @@ final class SplitPaddingBench {
     }
 
     func pick(_ title: String) throws {
-        let menu = openMenu()
+        let menu = try openMenu()
         let item = try #require(menu.items.first { $0.title == title })
         _ = item.target?.perform(item.action, with: item)
     }

@@ -176,9 +176,7 @@ final class LaunchRecord: Sendable {
         let bytes = try #require(settingsRecordBytes(), sourceLocation: sourceLocation)
         var settings = try PropertyListDecoder().decode(PersistenceTests.Version120Settings.self, from: bytes)
         change(&settings)
-        let encoder = PropertyListEncoder()
-        encoder.outputFormat = .binary
-        seedSettingsRecord(try encoder.encode(settings))
+        seedSettingsRecord(try Fixtures.binaryPlist(settings))
         return settings
     }
 

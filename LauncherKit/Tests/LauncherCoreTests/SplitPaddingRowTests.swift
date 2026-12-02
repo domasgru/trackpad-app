@@ -15,14 +15,14 @@ import Testing
         let world = World.switcherWorld(apps: ["Mail", "Notes", "Safari"], frontmost: "Mail")
         world.launcher.setAssignment(.app(world.app("Notes")), for: .one)
         world.launcher.setAssignment(.app(world.app("Mail")), for: .three)
-        #expect(!world.launcher.showsSplitPadding)
+        #expect(world.launcher.showsSplitPadding == false)
 
         world.launcher.setSecondApp(.app(world.app("Safari")), for: .one)
         #expect(world.launcher.showsSplitPadding)
-        #expect(world.launcher.splitPadding == SplitPadding(0))
+        #expect(world.launcher.splitPadding == .zero)
 
         world.launcher.removeSecondApp(for: .one)
-        #expect(!world.launcher.showsSplitPadding)
+        #expect(world.launcher.showsSplitPadding == false)
 
         world.launcher.setSecondApp(.app(world.app("Safari")), for: .one)
         world.launcher.setSecondApp(.app(world.app("Safari")), for: .three)
@@ -34,7 +34,7 @@ import Testing
         let world = splitWorld()
         world.launcher.setSplitPadding(SplitPadding(16))
         world.launcher.removeSecondApp(for: .one)
-        #expect(!world.launcher.showsSplitPadding)
+        #expect(world.launcher.showsSplitPadding == false)
         #expect(world.launcher.splitPadding == SplitPadding(16))
         #expect(world.suiteDomain()["splitScreenPadding"] as? Int == 16)
 
@@ -70,7 +70,7 @@ import Testing
 
     @Test func typedPaddingReachesTheNextFire() {
         let world = splitWorld()
-        world.launcher.setSplitPadding(SplitPadding(0))
+        world.launcher.setSplitPadding(.zero)
         world.launcher.setSplitPadding(typed: "24")
         world.tap(1)
         let placements = world.system.windowPlacements
@@ -78,16 +78,24 @@ import Testing
         #expect(placements.allSatisfy { $0.half.padding == SplitPadding(24) })
     }
 
-    @Test func theChoicesMatchTheirPaddingsAndTitles() {
-        for (choice, points) in [(SplitPaddingChoice.none, 0), (.small, 8), (.medium, 16), (.large, 24)] {
-            let world = splitWorld()
-            world.launcher.setSplitPadding(SplitPadding(points))
-            #expect(world.launcher.splitPadding.points == points)
-            #expect(world.launcher.splitPadding.choice == choice)
-            #expect(choice.padding == SplitPadding(points))
-        }
-        #expect(SplitPadding(12).choice == nil)
-        #expect(SplitPadding(text: "8")?.choice == .small)
+    @Test(arguments: [(SplitPaddingChoice.none, 0), (.small, 8), (.medium, 16), (.large, 24)])
+    func eachChoiceIsItsPaddingAndComesBackFromIt(choice: SplitPaddingChoice, points: Int) {
+        let world = splitWorld()
+        world.launcher.setSplitPadding(SplitPadding(points))
+        #expect(world.launcher.splitPadding.points == points)
+        #expect(world.launcher.splitPadding.choice == choice)
+        #expect(choice.padding == SplitPadding(points))
+    }
+
+    @Test func aTypedNumberIsAChoiceOnlyWhenItIsOneOfTheFour() {
+        let world = splitWorld()
+        world.launcher.setSplitPadding(typed: "12")
+        #expect(world.launcher.splitPadding.choice == nil)
+        world.launcher.setSplitPadding(typed: "8")
+        #expect(world.launcher.splitPadding.choice == .small)
+    }
+
+    @Test func theMenuTitlesAndRowCopyAreFixed() {
         #expect(SplitPaddingChoice.allCases.map { Copy.splitPaddingTitle($0) } == [
             "None", "Small (8 pt)", "Medium (16 pt)", "Large (24 pt)",
         ])

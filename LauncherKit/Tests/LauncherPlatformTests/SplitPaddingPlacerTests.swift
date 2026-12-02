@@ -16,13 +16,13 @@ import Testing
         let visible: [DisplayID: CGRect]
     }
 
-    private static let a = Fixture(primary: rect(0, 0, 1512, 982), visible: [display1: rect(0, 45, 1512, 900)])
-    private static let b = Fixture(
+    private static let dockAtBottom = Fixture(primary: rect(0, 0, 1512, 982), visible: [display1: rect(0, 45, 1512, 900)])
+    private static let secondDisplay = Fixture(
         primary: rect(0, 0, 1512, 982),
         visible: [display1: rect(0, 45, 1512, 900), display2: rect(1512, -98, 1920, 1055)])
-    private static let c = Fixture(primary: rect(0, 0, 1511, 982), visible: [display1: rect(0, 0, 1511, 949)])
-    private static let d = Fixture(primary: rect(0, 0, 1472, 982), visible: [display1: rect(0, 0, 1472, 949)])
-    private static let e = Fixture(primary: rect(0, 0, 1512, 982), visible: [display1: rect(0, 0, 1512, 949)])
+    private static let oddWidth = Fixture(primary: rect(0, 0, 1511, 982), visible: [display1: rect(0, 0, 1511, 949)])
+    private static let narrowDisplay = Fixture(primary: rect(0, 0, 1472, 982), visible: [display1: rect(0, 0, 1472, 949)])
+    private static let plainDisplay = Fixture(primary: rect(0, 0, 1512, 982), visible: [display1: rect(0, 0, 1512, 949)])
 
     private static func rect(_ x: Double, _ y: Double, _ width: Double, _ height: Double) -> CGRect {
         CGRect(x: x, y: y, width: width, height: height)
@@ -83,35 +83,35 @@ import Testing
     }
 
     @Test func aPaddedSplitSurroundsBothWindowsAndSeparatesThemByThePadding() async {
-        let a16 = await bothPlaced(Self.a, padding: 16)
+        let a16 = await bothPlaced(Self.dockAtBottom, padding: 16)
         #expect(a16.notes == Self.rect(16, 53, 732, 868))
         #expect(a16.safari == Self.rect(764, 53, 732, 868))
 
-        let a0 = await bothPlaced(Self.a, padding: 0)
+        let a0 = await bothPlaced(Self.dockAtBottom, padding: 0)
         #expect(a0.notes == Self.rect(0, 37, 756, 900))
         #expect(a0.safari == Self.rect(756, 37, 756, 900))
 
-        let b16 = await bothPlaced(Self.b, on: Self.display2, padding: 16)
+        let b16 = await bothPlaced(Self.secondDisplay, on: Self.display2, padding: 16)
         #expect(b16.notes == Self.rect(1528, 41, 936, 1023))
         #expect(b16.safari == Self.rect(2480, 41, 936, 1023))
 
-        let c8 = await bothPlaced(Self.c, padding: 8)
+        let c8 = await bothPlaced(Self.oddWidth, padding: 8)
         #expect(c8.notes == Self.rect(8, 41, 744, 933))
         #expect(c8.safari == Self.rect(760, 41, 743, 933))
     }
 
     @Test func aWindowThatCannotBeNarrowerKeepsItsTopOuterCornerOnThePaddedHalf() async {
-        let wideSafari = Harness(Self.d, notes: Self.window(), safari: Self.window(minimumWidth: 800))
+        let wideSafari = Harness(Self.narrowDisplay, notes: Self.window(), safari: Self.window(minimumWidth: 800))
         await wideSafari.place(Self.safari, .right, on: Self.display1, padding: 24)
         #expect(wideSafari.safariFrame == Self.rect(648, 57, 800, 901))
 
-        let wideNotes = Harness(Self.d, notes: Self.window(minimumWidth: 800), safari: Self.window())
+        let wideNotes = Harness(Self.narrowDisplay, notes: Self.window(minimumWidth: 800), safari: Self.window())
         await wideNotes.place(Self.notes, .left, on: Self.display1, padding: 24)
         #expect(wideNotes.notesFrame == Self.rect(24, 57, 800, 901))
     }
 
     @Test func aChangeOfPaddingPlacesTheWindowsAgainEvenWhereTheyWereLeft() async {
-        let harness = Harness(Self.e, notes: Self.window(), safari: Self.window(minimumWidth: 900))
+        let harness = Harness(Self.plainDisplay, notes: Self.window(), safari: Self.window(minimumWidth: 900))
         await harness.place(Self.notes, .left, on: Self.display1, padding: 0)
         await harness.place(Self.safari, .right, on: Self.display1, padding: 0)
         #expect(harness.notesFrame == Self.rect(0, 33, 756, 949))

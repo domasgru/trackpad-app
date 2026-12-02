@@ -30,6 +30,8 @@ public final class SettingsShell: NSObject, NSWindowDelegate {
     private let alerts: UpdateAlertPresenter
     private let window: SettingsWindow
     private var isShown = false
+    /// Set by an opening from closed; cleared when the window next becomes key.
+    private var clearsFocusOnBecomingKey = false
     private var observations: [Task<Void, Never>] = []
     #if DEBUG
         /// The Debug tuner's pick animation and Reduce motion switch, read at every pick. The composition root sets it;
@@ -176,6 +178,7 @@ public final class SettingsShell: NSObject, NSWindowDelegate {
         case .closed:
             guard isShown else { return }
             isShown = false
+            clearsFocusOnBecomingKey = false
             if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
             window.orderOut(nil)
             NSApp.setActivationPolicy(.accessory)
@@ -198,9 +201,19 @@ public final class SettingsShell: NSObject, NSWindowDelegate {
             if NSApp.isHidden { NSApp.unhide(nil) }
             window.makeKeyAndOrderFront(nil)
             // Becoming key gives the padding field focus, as the only view that takes it; a window opens with none.
-            if opening { window.makeFirstResponder(nil) }
+            // An inactive app's window is not key yet, so the clearing also waits for it to become key.
+            if opening {
+                clearsFocusOnBecomingKey = true
+                window.makeFirstResponder(nil)
+            }
             AppActivation.activateOverOtherApps()
         }
+    }
+
+    public func windowDidBecomeKey(_ notification: Notification) {
+        guard clearsFocusOnBecomingKey else { return }
+        clearsFocusOnBecomingKey = false
+        window.makeFirstResponder(nil)
     }
 
     /// The picker's apps plus the present apps of the gesture rows, which may sit outside it.
