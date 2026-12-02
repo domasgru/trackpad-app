@@ -167,6 +167,21 @@ final class LaunchRecord: Sendable {
         return settings
     }
 
+    /// Version 1.2.0 run over this Mac's record: it reads the `settings` key, applies `change`, and writes back only
+    /// that key, as it knows no other.
+    @discardableResult
+    func version120Saves(
+        sourceLocation: SourceLocation = #_sourceLocation, _ change: (inout PersistenceTests.Version120Settings) -> Void
+    ) throws -> PersistenceTests.Version120Settings {
+        let bytes = try #require(settingsRecordBytes(), sourceLocation: sourceLocation)
+        var settings = try PropertyListDecoder().decode(PersistenceTests.Version120Settings.self, from: bytes)
+        change(&settings)
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        seedSettingsRecord(try encoder.encode(settings))
+        return settings
+    }
+
     /// The saved record exactly as stored.
     func settingsRecordBytes() -> Data? {
         UserDefaults(suiteName: suiteName)!.data(forKey: "settings")

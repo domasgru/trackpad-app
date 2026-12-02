@@ -4,8 +4,8 @@ import Testing
 
 @MainActor @Suite struct SplitPlacingTests {
     private func B(_ name: String) -> BundleID { World.bundleID(name) }
-    private func L(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .left, display: display) }
-    private func R(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .right, display: display) }
+    private func L(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .left, display: display, padding: SplitPadding()) }
+    private func R(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .right, display: display, padding: SplitPadding()) }
 
     private func world(running: [String], accessGranted: Bool) -> World {
         let world = World.switcherWorld(
