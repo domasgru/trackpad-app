@@ -7,9 +7,10 @@ import Testing
     private let titleBar: CGFloat = 28
 
     @Test func aTallContentIsCappedSoTheWholeWindowIsNinetyFivePercentOfTheVisibleHeight() {
-        let content = SettingsWindowHeight.contentHeight(fitting: 1_000 - 28, titleBar: titleBar, visible: 800)
-        #expect(content == 732)
-        #expect(content + titleBar == 760)
+        // 95% of 700 is 665, under the 738 pt cap, so the share decides.
+        let content = SettingsWindowHeight.contentHeight(fitting: 1_000 - 28, titleBar: titleBar, visible: 700)
+        #expect(content == 637)
+        #expect(content + titleBar == 665)
     }
 
     @Test func onATallDisplayTheWholeWindowIsCappedAt738Points() {
