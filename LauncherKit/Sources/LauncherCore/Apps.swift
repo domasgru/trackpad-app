@@ -6,6 +6,10 @@ public struct BundleID: Hashable, Codable, Sendable {
     public init(rawValue: String) {
         self.rawValue = rawValue
     }
+
+    /// Any copy of Trackpad App: the release, the Debug build and the other builds, and the product's former identifier.
+    /// Never a gesture's app: launching another copy would stop, by the one-copy rule, the copy that fired the gesture.
+    public var isTrackpadApp: Bool { rawValue.hasPrefix("com.domasgru.TrackpadLauncher") }
 }
 
 /// An app bundle on disk right now.
@@ -219,7 +223,9 @@ public struct InstalledApps: Equatable, Sendable {
     }
 
     /// `entries` are in Finder order. An entry without a date is never recent; there is no age limit.
+    /// Trackpad App is left out, in every copy.
     init(_ entries: [AppEntry], lastOpened: [BundleID: Date]) {
+        let entries = entries.filter { !$0.bundleID.isTrackpadApp }
         let dated = entries.enumerated().compactMap { index, entry in
             lastOpened[entry.bundleID].map { (index: index, entry: entry, date: $0) }
         }

@@ -193,11 +193,20 @@ public final class Launcher {
         resolveRows()
     }
 
+    /// An assigned app on disk, as rows show it and gestures fire it. A saved Trackpad App is missing, so no gesture
+    /// launches a copy of it.
+    private func locate(_ assigned: AssignedApp) -> AppEntry? {
+        assigned.bundleID.isTrackpadApp ? nil : catalog.locate(assigned)
+    }
+
+    /// Trackpad App is never chosen, from the list or with Other….
     private func entry(for choice: AppChoice) -> AppEntry? {
-        switch choice {
-        case .app(let entry): entry
-        case .appBundle(let url): catalog.entry(at: url)
-        }
+        let entry: AppEntry? =
+            switch choice {
+            case .app(let entry): entry
+            case .appBundle(let url): catalog.entry(at: url)
+            }
+        return entry.flatMap { $0.bundleID.isTrackpadApp ? nil : $0 }
     }
 
     /// Thumb corner change. Moves the anchor corner by re-running the devices with fresh recognizers.
@@ -385,7 +394,7 @@ public final class Launcher {
     /// is activated.
     private func fire(_ event: GestureEvent) {
         guard activity.isActive, let assignment = settings.assignments[event.gesture] else { return }
-        let target = assignment.target(locate: catalog.locate)
+        let target = assignment.target(locate: locate)
         guard target != .nothing else { return }
         hardware.playFeedback(.gesture, on: event.trackpad)
         stopPlacing()
@@ -613,8 +622,7 @@ public final class Launcher {
 
     private func makeRows() -> [GestureRow] {
         func held(_ assigned: AssignedApp) -> GestureRow.Held {
-            catalog.locate(assigned).map(GestureRow.Held.present)
-                ?? .missing(name: assigned.name, bundleID: assigned.bundleID)
+            locate(assigned).map(GestureRow.Held.present) ?? .missing(name: assigned.name, bundleID: assigned.bundleID)
         }
         return Gesture.allCases.map { gesture in
             guard let assignment = settings.assignments[gesture] else {
