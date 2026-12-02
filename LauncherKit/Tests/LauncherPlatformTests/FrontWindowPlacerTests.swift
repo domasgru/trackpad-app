@@ -212,16 +212,16 @@ private func expectTimeouts(_ actual: [Float], _ expected: [Float], sourceLocati
     private func resizingWindow() -> Window { window(rect(260, 390, 900, 332), minimumWidth: 900) }
 
     @Test func everyCallGetsWhatIsLeftOfTheBudgetAndNoCallFollowsTheLastOfIt() {
-        let calls = ScriptedPlacing(resizingWindow(), script: .init(defaultCost: 100))
+        let calls = ScriptedPlacing(resizingWindow(), script: .init(defaultCost: 400))
         let outcome = place(calls, side: .right)
-        expectTimeouts(calls.timeouts(), [0.5, 0.4, 0.3, 0.2, 0.1])
+        expectTimeouts(calls.timeouts(), [2.0, 1.6, 1.2, 0.8, 0.4])
         #expect(calls.intoApp() == ["mainWindow", "state", "setPosition", "setSize", "size"])
         #expect(calls.writes() == [position(756, 33), size(756, 949)])
         #expect(outcome == .unanswered)
     }
 
     @Test func withNoTimeLeftForTheReadBackTheFrameAskedForIsAnswered() {
-        let calls = ScriptedPlacing(resizingWindow(), script: .init(defaultCost: 99))
+        let calls = ScriptedPlacing(resizingWindow(), script: .init(defaultCost: 399))
         let outcome = place(calls, side: .right)
         #expect(calls.intoApp().count == 6)
         #expect(abs((calls.timeouts().last ?? 0) - 0.005) < 0.0001)
@@ -238,9 +238,17 @@ private func expectTimeouts(_ actual: [Float], _ expected: [Float], sourceLocati
     }
 
     @Test func aMainWindowCallThatTakesTheWholeBudgetEndsIt() {
-        let calls = ScriptedPlacing(resizingWindow(), script: .init(costs: ["mainWindow": 600]))
+        let calls = ScriptedPlacing(resizingWindow(), script: .init(costs: ["mainWindow": 2_100]))
         #expect(place(calls, side: .right) == .unanswered)
         #expect(calls.intoApp() == ["mainWindow"])
+    }
+
+    /// Weather, placed as its first window shows, takes about 0.6 s to answer its position and size while it starts up.
+    @Test func anAppStillStartingUpThatTakesSixHundredMillisecondsToMoveAndResizeIsPlaced() {
+        let calls = ScriptedPlacing(
+            window(rect(186, 276, 1048, 640)), script: .init(costs: ["setPosition": 300, "setSize": 300]))
+        #expect(place(calls, side: .right) == .placed(rect(756, 33, 756, 949)))
+        #expect(calls.writes() == [position(756, 33), size(756, 949)])
     }
 
     @Test func aCallThatCannotCompleteEndsItWithNoFurtherCall() {

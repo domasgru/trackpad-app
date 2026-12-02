@@ -11,7 +11,9 @@ import Synchronization
 /// parallel. A newer placing of the same process stops an older one before its next call. No element leaves a work
 /// item and nothing hops back to the main actor: no outcome ever leaves this file.
 @MainActor final class FrontWindowPlacer {
-    nonisolated static let budget = Duration.milliseconds(500)
+    /// Long enough for an app that is still starting up: Weather, placed as its first window shows, takes about 0.6 s
+    /// to answer its position and size. A slow app holds only its own queue, and a newer placing still stops this one.
+    nonisolated static let budget = Duration.seconds(2)
 
     /// Per process, behind one `Mutex`: the latest ticket, written on the main actor; and the half and frame its last
     /// completed placing left, written by that process's work items, which run one at a time.
