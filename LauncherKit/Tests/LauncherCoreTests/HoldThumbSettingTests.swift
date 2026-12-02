@@ -163,7 +163,9 @@ import LauncherCore
         }
     }
 
-    @Test(arguments: [(40, true), (80, false)]) func theTapWindowRunsFromTheFirstLanding(downMS: Int, fires: Bool) {
+    /// Three fingers land 10 ms apart and each stays down `downMS`: the last lifts `downMS` + 20 ms after the first
+    /// landed, against the 120 ms window.
+    @Test(arguments: [(90, true), (110, false)]) func theTapWindowRunsFromTheFirstLanding(downMS: Int, fires: Bool) {
         let world = thumblessWorld()
         expectFiring(fires ? ["Notion"] : [], in: world) {
             world.hardware.touch(
@@ -171,17 +173,20 @@ import LauncherCore
         }
     }
 
-    @Test(arguments: [(85, true), (95, false)]) func aThreeFingerTapHasTheLongerWindow(liftMS: Int, fires: Bool) {
+    /// Each finger count has its own window: 100 ms for 2 fingers, 120 ms for 3, 150 ms for 4, 200 ms for 5.
+    @Test(arguments: [
+        (2, 95, true), (2, 105, false), (3, 115, true), (3, 125, false),
+        (4, 145, true), (4, 155, false), (5, 195, true), (5, 205, false),
+    ])
+    func eachFingerCountHasItsOwnTapWindow(fingers: Int, liftMS: Int, fires: Bool) {
         let world = thumblessWorld()
+        let ids = (1...fingers).map { Int32($0) }
         let frames = [
-            hand.frame(atMS: 0, [
-                hand.contact(1, .landing, atMM: 50, 40), hand.contact(2, .landing, atMM: 58, 40),
-                hand.contact(3, .landing, atMM: 66, 40),
-            ]),
-            hand.frame(atMS: 40, [hand.contact(1, atMM: 50, 40), hand.contact(2, atMM: 58, 40), hand.contact(3, atMM: 66, 40)]),
+            hand.frame(atMS: 0, ids.map { hand.contact($0, .landing, atMM: 42 + 8 * Double($0), 40) }),
+            hand.frame(atMS: 40, ids.map { hand.contact($0, atMM: 42 + 8 * Double($0), 40) }),
             hand.frame(atMS: liftMS),
         ]
-        expectFiring(fires ? ["Notion"] : [], in: world) { world.hardware.touch(frames, on: pad) }
+        expectFiring(fires ? [Self.apps[fingers - 1]] : [], in: world) { world.hardware.touch(frames, on: pad) }
     }
 
     @Test(arguments: [(4.5, true), (5.5, false)]) func aFourFingerTapHasTheLargerDragLimit(dragMM: Double, fires: Bool) {
@@ -204,13 +209,6 @@ import LauncherCore
         ]
         world.hardware.touch(frames, on: pad)
         #expect(fired(world) == apps(world, "Slack"))
-    }
-
-    @Test func aTwoFingerTapHeldForEightyFiveMillisecondsFiresNothing() {
-        let world = thumblessWorld()
-        expectNothingFires(in: world) {
-            world.hardware.touch(plain.tap(fingers: 2, hold: .milliseconds(85)).frames, on: pad)
-        }
     }
 
     @Test func aTwoFingerTapDriftingFourMillimetresFiresNothing() {
