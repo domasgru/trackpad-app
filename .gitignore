@@ -6,3 +6,5 @@ TrackpadApp/Info.plist
 DerivedData/
 build/
 plans/**/.temp/
+.filesapp/
+.filesapp-folder/
