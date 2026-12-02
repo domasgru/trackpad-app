@@ -17,21 +17,30 @@ package enum GestureRules {
     static let edgeBandTop = 0.40
     /// First finger down to last finger up.
     static let maxTapDuration = Duration.milliseconds(400)
-    /// First finger down to last finger up, for a tap with no thumb (Hold thumb off). Much shorter than
-    /// `maxTapDuration`: with no thumb to say the touch is meant, only a brisk tap can be told from ordinary use. The
-    /// deliberate taps recorded on a real trackpad ran at most 64 ms, while a still tap to click ran 104 ms. Inclusive.
-    static let maxThumblessTapDuration = Duration.milliseconds(70)
-    /// The same window for a tap of three, four or five fingers, which take longer to land and lift together. The
-    /// recorded deliberate taps ran at most 72 ms (3 fingers), 80 ms (4) and 80 ms (5, one 128 ms outlier aside).
-    /// Inclusive.
-    static let maxThumblessMultiTapDuration = Duration.milliseconds(90)
+    /// First finger down to last finger up, for a tap with no thumb (Hold thumb off), by the tap's finger count, two to
+    /// five: a single finger never makes a thumbless tap. Much shorter than `maxTapDuration`: with no thumb to say the
+    /// touch is meant, only a brisk tap can be told from ordinary use. More fingers take longer to land and lift
+    /// together. Deliberate taps recorded on a real trackpad ran at most 88 ms (2 fingers), 72 ms (3), 120 ms (4) and
+    /// 160 ms (5). Inclusive.
+    static func maxThumblessTapDuration(fingers: Int) -> Duration {
+        switch fingers {
+        case ...2: .milliseconds(100)
+        case 3: .milliseconds(120)
+        case 4: .milliseconds(150)
+        default: .milliseconds(200)
+        }
+    }
+    /// The longest any thumbless tap may last, whatever its finger count: past it, the tap in progress ends.
+    static let maxThumblessTapDurationOfAny = maxThumblessTapDuration(fingers: 5)
     /// The drag limit for a thumbless tap of three, four or five fingers: the recorded deliberate 4-finger taps rolled
     /// up to 4.3 mm, past the 3 mm that holds for one or two fingers.
     static let thumblessMultiDragThresholdMM = 5.0
     /// A thumbless tap starts only after the trackpad held no contact (edge contacts aside) for this long, counted
-    /// from the frame the last contact was gone. The recorded deliberate taps had at least 856 ms of quiet before
-    /// them, while an accidental still touch landed 88 ms after the previous one lifted. Inclusive.
-    static let thumblessQuietBefore = Duration.milliseconds(100)
+    /// from the frame the last contact was gone. It is the thumbless taps' cooldown: in a quick run of taps only the
+    /// first fires, as every contact restarts it. Recorded quick runs left 80–128 ms between taps, and an accidental
+    /// still touch landed 88 ms after the previous one lifted, while deliberate taps, even repeated fast, left at least
+    /// 200 ms. Far from the quick runs' gaps, so a run never fires some of its taps and not others. Inclusive.
+    static let thumblessQuietBefore = Duration.milliseconds(200)
     /// A finger farther than this from its landing point is dragging, not tapping.
     static let dragThresholdMM = 3.0
     /// Clicks are blocked for this long after a thumb anchors. Strictly less blocks.

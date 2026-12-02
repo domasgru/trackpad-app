@@ -318,15 +318,16 @@ public struct GestureRecognizer: Sendable {
             if tap.down.isEmpty {
                 // The limits are those of the finger count the tap ends with. The lift frame has no finger left to
                 // measure, so the drift is what earlier frames saw. A press first seen here is the tap's own click.
-                let isMulti = tap.touched.count >= 3
-                let window = isMulti ? GestureRules.maxThumblessMultiTapDuration : GestureRules.maxThumblessTapDuration
-                let dragLimit = isMulti ? GestureRules.thumblessMultiDragThresholdMM : GestureRules.dragThresholdMM
-                let fires = frame.time - tap.start <= window && rest.tapDriftMM <= dragLimit
+                let window = GestureRules.maxThumblessTapDuration(fingers: tap.touched.count)
+                let dragLimit = tap.touched.count >= 3
+                    ? GestureRules.thumblessMultiDragThresholdMM : GestureRules.dragThresholdMM
+                // A single finger is too often ordinary pointer use: only the thumb makes it a gesture.
+                let fires = tap.touched.count >= 2 && frame.time - tap.start <= window && rest.tapDriftMM <= dragLimit
                     ? Gesture(fingerCount: tap.touched.count) : nil
                 event = fires.map(Recognition.Event.fired)
                 rest.tap = nil
             } else if landsInCorner || frame.press != nil
-                        || frame.time - tap.start > GestureRules.maxThumblessMultiTapDuration {
+                        || frame.time - tap.start > GestureRules.maxThumblessTapDurationOfAny {
                 rest.tap = nil
             } else if rest.tapDriftMM > GestureRules.thumblessMultiDragThresholdMM {
                 rest.tap = nil

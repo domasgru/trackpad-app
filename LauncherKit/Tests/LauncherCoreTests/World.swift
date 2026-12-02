@@ -244,9 +244,9 @@ final class LaunchRecord: Sendable {
     }
 
     /// A tap of `fingers` with no thumb, brisk enough to be a thumbless tap. Taps made this way can follow one
-    /// another: each starts 200 ms after the last frame delivered on that trackpad, so the quiet rule holds.
+    /// another: each starts 300 ms after the last frame delivered on that trackpad, so the quiet rule holds.
     func tapWithoutThumb(_ fingers: Int, on trackpad: Trackpad = .macBook14, atMM point: (x: Double, y: Double) = (62, 45)) {
-        let quietMS = (delivered[trackpad.id]).map { Int((($0 - 1.0) * 1000).rounded()) + 200 } ?? 0
+        let quietMS = (delivered[trackpad.id]).map { Int((($0 - 1.0) * 1000).rounded()) + 300 } ?? 0
         play(
             TouchScript(trackpad.surface).wait(.milliseconds(quietMS))
                 .tap(fingers: fingers, atMM: point, hold: .milliseconds(50)),
