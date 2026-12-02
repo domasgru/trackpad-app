@@ -56,6 +56,7 @@ public final class SettingsShell: NSObject, NSWindowDelegate {
         let card: UpdateCard?
         let hasMixedTrackpads: Bool
         let twoAppRows: Int
+        let showsSplitPadding: Bool
     }
 
     public init(launcher: Launcher, updater: Updater, quit: @escaping () -> Void) {
@@ -97,7 +98,8 @@ public final class SettingsShell: NSObject, NSWindowDelegate {
                         isSwipeOn: launcher.isSwipeOn, screenRecordingHint: launcher.screenRecordingHint,
                         card: UpdatesPreview.card(updater.card, isAutomaticUpdatesOn: updater.isAutomaticUpdatesOn),
                         hasMixedTrackpads: launcher.thumbCorners.hasMixedTrackpads,
-                        twoAppRows: launcher.rows.filter { $0.lineCount == 2 }.count)
+                        twoAppRows: launcher.rows.filter { $0.lineCount == 2 }.count,
+                        showsSplitPadding: launcher.showsSplitPadding)
                 }) {
                     guard fit != last else { continue }
                     last = fit
@@ -180,6 +182,7 @@ public final class SettingsShell: NSObject, NSWindowDelegate {
             // Closing while hidden (the Dock's Quit) must not leave the process hidden with no window.
             if NSApp.isHidden { NSApp.unhideWithoutActivation() }
         case .open:
+            let opening = !isShown
             if !isShown {
                 isShown = true
                 NSApp.setActivationPolicy(.regular)
@@ -194,6 +197,8 @@ public final class SettingsShell: NSObject, NSWindowDelegate {
             // closed while hidden and reopened.
             if NSApp.isHidden { NSApp.unhide(nil) }
             window.makeKeyAndOrderFront(nil)
+            // Becoming key gives the padding field focus, as the only view that takes it; a window opens with none.
+            if opening { window.makeFirstResponder(nil) }
             AppActivation.activateOverOtherApps()
         }
     }

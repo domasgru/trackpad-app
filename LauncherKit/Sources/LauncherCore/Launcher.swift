@@ -216,6 +216,18 @@ public final class Launcher {
         store.saveSplitPadding(padding)
     }
 
+    /// The padding field's intent: a number by the typed-text rule goes through `setSplitPadding(_:)`; anything else
+    /// changes and saves nothing. Answers the padding now in force, which the field then shows.
+    @discardableResult
+    public func setSplitPadding(typed text: String) -> SplitPadding {
+        if let padding = SplitPadding(text: text) { setSplitPadding(padding) }
+        return splitPadding
+    }
+
+    /// Whether the settings window shows the padding row: while any gesture holds a second app, a missing one
+    /// included.
+    public var showsSplitPadding: Bool { rows.contains { $0.lineCount == 2 } }
+
     /// The External trackpad corner. Saved at once under its own key; the reconcile re-runs the trackpads only if an
     /// external trackpad is connected, since only then does a corner in effect change. Does nothing on a Mac without
     /// mixed trackpads, which has no External corner and no row to set it from.
