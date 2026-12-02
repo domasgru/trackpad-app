@@ -12,17 +12,23 @@ import Testing
         #expect(content + titleBar == 760)
     }
 
+    @Test func onATallDisplayTheWholeWindowIsCappedAt738Points() {
+        let content = SettingsWindowHeight.contentHeight(fitting: 1_000, titleBar: titleBar, visible: 1_200)
+        #expect(content == 710)
+        #expect(content + titleBar == 738)
+    }
+
     @Test func aContentThatFitsKeepsItsOwnHeight() {
-        #expect(SettingsWindowHeight.contentHeight(fitting: 900, titleBar: titleBar, visible: 1_200) == 900)
+        #expect(SettingsWindowHeight.contentHeight(fitting: 600, titleBar: titleBar, visible: 1_200) == 600)
     }
 
     @Test func theWindowGrowsToTheCapAndNoFurther() {
-        #expect(SettingsWindowHeight.contentHeight(fitting: 860, titleBar: titleBar, visible: 1_000) == 860)
-        #expect(SettingsWindowHeight.contentHeight(fitting: 960, titleBar: titleBar, visible: 1_000) == 922)
+        #expect(SettingsWindowHeight.contentHeight(fitting: 700, titleBar: titleBar, visible: 1_000) == 700)
+        #expect(SettingsWindowHeight.contentHeight(fitting: 760, titleBar: titleBar, visible: 1_000) == 710)
     }
 
     @Test func aContentExactlyAtTheCapIsReturnedAsIs() {
-        #expect(SettingsWindowHeight.contentHeight(fitting: 922, titleBar: titleBar, visible: 1_000) == 922)
+        #expect(SettingsWindowHeight.contentHeight(fitting: 710, titleBar: titleBar, visible: 1_000) == 710)
     }
 
     @Test func aCappedWindowWidensByALegacyScrollersWidth() {

@@ -1,13 +1,15 @@
 import CoreGraphics
 
-/// How tall the settings window may be: at most `maxShare` of the display's visible area, title bar included.
+/// How tall the settings window may be, title bar included: at most `maxHeight`, and at most `maxShare` of the display's
+/// visible area.
 enum SettingsWindowHeight {
+    nonisolated static let maxHeight: CGFloat = 738
     nonisolated static let maxShare: CGFloat = 0.95
 
     /// The content height to set: the content's fitting height, or what is left of the cap under the title bar,
     /// whichever is smaller.
     nonisolated static func contentHeight(fitting: CGFloat, titleBar: CGFloat, visible: CGFloat) -> CGFloat {
-        min(fitting, visible * maxShare - titleBar)
+        min(fitting, min(maxHeight, visible * maxShare) - titleBar)
     }
 
     /// The content width to set: the content's own width, plus the room of a legacy scroller beside it while the window
