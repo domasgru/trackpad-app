@@ -41,3 +41,4 @@
 - standards: string-switched `happen(_:)` with a `default: terminate()` → `SplitPaddingBench.Moment` enum, T20 parameterized over its cases.
 - standards: menu choice stored as an Int tag; padding numbers typed twice in `Copy` → `representedObject` holds the choice; titles built from the choice's points.
 - standards: zero padding spelled three ways; fixtures named `a`–`e`; plist encoder set up three times; 1.2.0 fixture inside `PersistenceTests`; a looping choices test → `.zero` everywhere, descriptive fixture names, `Fixtures.binaryPlist`, `Version120Settings.swift`, parameterized tests.
+- Finish gate: T4 fired the 1-finger gesture with a thumbless tap, which main's c90532d no longer allows (one finger fires only under the thumb) → T4 taps with the thumb in its saved bottom-right corner; assertions unchanged.

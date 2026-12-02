@@ -197,7 +197,7 @@ import Testing
 
         try world.version120Saves { $0.isSwipeOn = true }
         world.relaunch().start()
-        world.tapWithoutThumb(1)
+        world.tap(1, thumbIn: .bottomRight)
 
         #expect(world.launcher.splitPadding == SplitPadding(16))
         #expect(placed(world) == [placement("Notes", .left, 16), placement("Safari", .right, 16)])
