@@ -41,7 +41,7 @@ package enum GestureRules {
     /// first fires, as every contact restarts it. Recorded quick runs left 80–128 ms between taps, and an accidental
     /// still touch landed 88 ms after the previous one lifted, while deliberate taps, even repeated fast, left at least
     /// 200 ms. Far from the quick runs' gaps, so a run never fires some of its taps and not others. Inclusive.
-    static let thumblessQuietBefore = Duration.milliseconds(100)
+    static let thumblessQuietBefore = Duration.milliseconds(200)
     /// A finger farther than this from its landing point is dragging, not tapping.
     static let dragThresholdMM = 3.0
     /// Clicks are blocked for this long after a thumb anchors. Strictly less blocks.

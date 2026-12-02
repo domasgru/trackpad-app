@@ -230,8 +230,8 @@ import LauncherCore
         ]
     }
 
-    @Test(arguments: [(80, false), (99, false), (100, true), (120, true)])
-    func aThumblessTapNeedsTheTrackpadQuietForAHundredMilliseconds(gapMS: Int, fires: Bool) {
+    @Test(arguments: [(80, false), (120, false), (190, false), (210, true), (400, true)])
+    func aThumblessTapNeedsTheTrackpadQuietForTwoHundredMilliseconds(gapMS: Int, fires: Bool) {
         let world = thumblessWorld()
         expectFiring(fires ? ["Arc"] : [], in: world) { world.hardware.touch(tapAfterContact(gapMS: gapMS), on: pad) }
     }
@@ -282,10 +282,10 @@ import LauncherCore
     @Test(arguments: [TouchScript.ClickTiming.onLanding, .firm, .midway])
     func aPressedTapFiresNothingAndItsClickPasses(click: TouchScript.ClickTiming) {
         let world = thumblessWorld(access: true)
-        world.hardware.touch(plain.tap(fingers: 1, hold: .milliseconds(50), click: click).wait(.milliseconds(100))
-                .tap(fingers: 1, hold: .milliseconds(50)).frames, on: pad)
+        world.hardware.touch(plain.tap(fingers: 1, hold: .milliseconds(50), click: click).wait(.milliseconds(250))
+                .tap(fingers: 2, hold: .milliseconds(50)).frames, on: pad)
         #expect(world.hardware.pressVerdicts == [.pass, .pass])
-        #expect(fired(world) == apps(world, "Arc"))
+        #expect(fired(world) == apps(world, "Figma"))
     }
 
     @Test(arguments: [TouchScript.ClickTiming.onLanding, .firm, .midway])
@@ -414,12 +414,14 @@ import LauncherCore
         expectNothingFires(in: off) { off.play(script) }
     }
 
-    @Test func aDoubleTapFiresTheOneFingerGestureTwice() {
+    /// A quick run of taps 120 ms apart, as recorded for rapid tapping, fires its first tap only, whatever its
+    /// length: each tap restarts the 200 ms of quiet the next one needs. After a pause the next tap fires again.
+    @Test(arguments: [2, 6]) func aQuickRunOfTapsFiresOnlyItsFirst(taps: Int) {
         let world = thumblessWorld()
-        world.hardware.touch(
-            plain.tap(fingers: 1, hold: .milliseconds(50)).wait(.milliseconds(50)).tap(fingers: 1, hold: .milliseconds(50)).frames,
-            on: pad)
-        #expect(fired(world) == apps(world, "Arc", "Arc"))
+        var script = plain
+        for _ in 0..<taps { script = script.tap(fingers: 2, hold: .milliseconds(40)).wait(.milliseconds(20)) }
+        world.hardware.touch(script.wait(.milliseconds(300)).tap(fingers: 2, hold: .milliseconds(40)).frames, on: pad)
+        #expect(fired(world) == apps(world, "Figma", "Figma"))
         #expect(world.hardware.feedback.count == 2)
     }
 
@@ -496,7 +498,7 @@ import LauncherCore
             hand.frame(atMS: 50),
         ]
         zoom.hardware.touch(firstTap + secondTap, on: pad)
-        #expect(fired(zoom) == apps(zoom, "Figma", "Figma"))
+        #expect(fired(zoom) == apps(zoom, "Figma"))
         #expect(zoom.hardware.offer(.tapAction(.smartZoom)) == .notSent)
     }
 
