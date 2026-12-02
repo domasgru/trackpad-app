@@ -67,7 +67,7 @@ import Synchronization
         guard let visible = read.visible[half.display],
             let pid = process(app), pid != ProcessInfo.processInfo.processIdentifier
         else { return false }
-        let halves = SplitHalves(visible: visible, primary: read.primary)
+        let halves = SplitHalves(visible: visible, primary: read.primary, padding: half.padding)
         let ticket = tickets.issue(for: pid)
         let budget = ReadBudget(from: now(), within: Self.budget)
         let queue = queues[pid] ?? DispatchQueue(label: "launcher.window-placing.\(pid)", target: concurrent)
@@ -190,15 +190,20 @@ struct SplitHalves: Equatable {
     let right: CGRect
 
     /// `visible`: the display's `visibleFrame`; `primary`: the primary display's frame; both AppKit global, y up. The
-    /// usable area is trimmed inward to whole points, and the left half takes the odd point.
-    init(visible: CGRect, primary: CGRect) {
+    /// usable area is trimmed inward to whole points; `padding` surrounds both rectangles and lies between them, and the
+    /// left one takes the odd point of what remains.
+    init(visible: CGRect, primary: CGRect, padding: SplitPadding) {
         let minX = visible.minX.rounded(.up)
         let minY = (primary.maxY - visible.maxY).rounded(.up)
         let width = visible.maxX.rounded(.down) - minX
         let height = (primary.maxY - visible.minY).rounded(.down) - minY
-        let leftWidth = (width / 2).rounded(.up)
-        left = CGRect(x: minX, y: minY, width: leftWidth, height: height)
-        right = CGRect(x: minX + leftWidth, y: minY, width: width - leftWidth, height: height)
+        let gap = CGFloat(padding.points)
+        let remaining = width - 3 * gap
+        let leftWidth = (remaining / 2).rounded(.up)
+        let top = minY + gap
+        let rectHeight = height - 2 * gap
+        left = CGRect(x: minX + gap, y: top, width: leftWidth, height: rectHeight)
+        right = CGRect(x: left.maxX + gap, y: top, width: remaining - leftWidth, height: rectHeight)
     }
 
     subscript(side: SplitSide) -> CGRect { side == .left ? left : right }
@@ -206,7 +211,7 @@ struct SplitHalves: Equatable {
     /// The half a point at `x` lies over, by the line between the halves of the display whose `visibleFrame` is
     /// `visible`. Horizontal positions are the same in AppKit's and the Accessibility API's coordinates.
     static func side(of x: CGFloat, visible: CGRect) -> SplitSide {
-        x < SplitHalves(visible: visible, primary: visible).left.maxX ? .left : .right
+        x < SplitHalves(visible: visible, primary: visible, padding: .zero).left.maxX ? .left : .right
     }
 }
 

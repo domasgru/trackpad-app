@@ -37,6 +37,8 @@ public final class Launcher {
     public var showsHandGuide: Bool { drawnThumbCorner == .topLeft }
     /// nil until the Mac has mixed trackpads.
     private var externalCorner: ThumbCorner?
+    /// The padding the next split gesture fires with.
+    public private(set) var splitPadding: SplitPadding
     private var connectedKinds: Set<TrackpadKind> { Set(connected.map(\.kind)) }
     public var isLaunchAnimationOn: Bool { settings.isLaunchAnimationOn }
     public var isSwipeOn: Bool { settings.isSwipeOn }
@@ -123,6 +125,7 @@ public final class Launcher {
         isFirstLaunch = stored == nil
         settings = stored ?? Settings()
         externalCorner = store.loadExternalCorner()
+        splitPadding = store.loadSplitPadding()
         rows = makeRows()
     }
 
@@ -204,6 +207,26 @@ public final class Launcher {
         store.save(settings)
         reconcile()
     }
+
+    /// Saved at once under its own key. Places nothing and leaves the pending placements alone: the change reaches the
+    /// next split gesture only.
+    public func setSplitPadding(_ padding: SplitPadding) {
+        guard padding != splitPadding else { return }
+        splitPadding = padding
+        store.saveSplitPadding(padding)
+    }
+
+    /// The padding field's intent: a number by the typed-text rule goes through `setSplitPadding(_:)`; anything else
+    /// changes and saves nothing. Answers the padding now in force, which the field then shows.
+    @discardableResult
+    public func setSplitPadding(typed text: String) -> SplitPadding {
+        if let padding = SplitPadding(text: text) { setSplitPadding(padding) }
+        return splitPadding
+    }
+
+    /// Whether the settings window shows the padding row: while any gesture holds a second app, a missing one
+    /// included.
+    public var showsSplitPadding: Bool { rows.contains { $0.lineCount == 2 } }
 
     /// The External trackpad corner. Saved at once under its own key; the reconcile re-runs the trackpads only if an
     /// external trackpad is connected, since only then does a corner in effect change. Does nothing on a Mac without
@@ -428,7 +451,7 @@ public final class Launcher {
         let arrival = SplitArrival(
             first: entrance(first), second: entrance(second), focus: focus,
             secondEntry: kept == nil ? .focused : .unfocused)
-        placing = display.map { SplitPlacing(first: first.bundleID, second: second.bundleID, display: $0) }
+        placing = display.map { SplitPlacing(first: first.bundleID, second: second.bundleID, display: $0, padding: splitPadding) }
         system.bringToFront(arrival, cap: WatchedLaunch.cap)
         for part in [arrival.first, arrival.second] {
             guard case .running = part.entrance, let half = placing?.half(of: part.app.bundleID) else { continue }

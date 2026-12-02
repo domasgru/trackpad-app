@@ -80,6 +80,7 @@ struct SettingsView: View {
                                 row: row, thumb: launcher.thumbCorner(drawnFor: row.gesture), launcher: launcher,
                                 actions: actions)
                         }
+                        if launcher.showsSplitPadding { SplitPaddingRow(launcher: launcher) }
                         Toggle(
                             isOn: Binding(
                                 get: { launcher.isLaunchAnimationOn }, set: { launcher.setLaunchAnimation(on: $0) })

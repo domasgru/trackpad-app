@@ -330,9 +330,7 @@ import LauncherCore
         old.isSwapOn = false
         old.isWindowSwipeOn = true
         old.hasAskedForScreenRecording = true
-        let encoder = PropertyListEncoder()
-        encoder.outputFormat = .binary
-        world.seedSettingsRecord(try encoder.encode(old))
+        world.seedSettingsRecord(try Fixtures.binaryPlist(old))
 
         let settings = try #require(world.store.load())
 

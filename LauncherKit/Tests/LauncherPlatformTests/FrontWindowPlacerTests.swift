@@ -15,7 +15,7 @@ private func rect(_ x: Double, _ y: Double, _ width: Double, _ height: Double) -
 }
 
 private let primary = rect(0, 0, 1512, 982)
-private let standardHalves = SplitHalves(visible: rect(0, 0, 1512, 949), primary: primary)
+private let standardHalves = SplitHalves(visible: rect(0, 0, 1512, 949), primary: primary, padding: .zero)
 private let start = Uptime(seconds: 0)
 private let freshBudget = ReadBudget(from: start, within: FrontWindowPlacer.budget)
 
@@ -71,7 +71,7 @@ private func expectTimeouts(_ actual: [Float], _ expected: [Float], sourceLocati
     ]
 
     @Test(arguments: cases) fileprivate func halvesOfTheUsableArea(_ c: Case) {
-        let halves = SplitHalves(visible: c.visible, primary: c.primary)
+        let halves = SplitHalves(visible: c.visible, primary: c.primary, padding: .zero)
         #expect(halves.left == c.left)
         #expect(halves.right == c.right)
         #expect(halves.right.minX == halves.left.maxX)
@@ -98,7 +98,7 @@ private func expectTimeouts(_ actual: [Float], _ expected: [Float], sourceLocati
         var testDescription: String { name }
     }
 
-    private static let narrow = SplitHalves(visible: rect(0, 0, 1400, 949), primary: rect(0, 0, 1400, 982))
+    private static let narrow = SplitHalves(visible: rect(0, 0, 1400, 949), primary: rect(0, 0, 1400, 982), padding: .zero)
 
     fileprivate static let cases = [
         Case(
@@ -350,8 +350,8 @@ private func expectTimeouts(_ actual: [Float], _ expected: [Float], sourceLocati
     private static let mail = BundleID(rawValue: "com.test.mail")
     private static let calendar = BundleID(rawValue: "com.test.calendar")
 
-    private func L(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .left, display: display) }
-    private func R(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .right, display: display) }
+    private func L(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .left, display: display, padding: .zero) }
+    private func R(_ display: DisplayID) -> ScreenHalf { ScreenHalf(side: .right, display: display, padding: .zero) }
 
     /// The work items' ends, in order, as the placer reports them.
     @MainActor private final class Finishes {
