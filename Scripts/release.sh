@@ -84,7 +84,10 @@ WINDOW_TOP=120
 fail() { echo "release.sh: $*" >&2; exit 1; }
 
 MOUNT_POINT=""
+UNPACKED=""
 cleanup() {
+  # What Xcode built here and the copy unpacked to check it: macOS would offer them as installed apps.
+  "$ROOT/Scripts/unregister.sh" "$OUT" ${UNPACKED:+"$UNPACKED"}
   if [ -n "$MOUNT_POINT" ]; then
     hdiutil detach "$MOUNT_POINT" -force >/dev/null 2>&1 || true
     MOUNT_POINT=""
@@ -239,6 +242,7 @@ archive_and_check() {
   local source unpacked copy
   source="$(mktemp -d)"
   unpacked="$(mktemp -d)"
+  UNPACKED="$unpacked"
   ditto "$app" "$source/$ARCHIVED_BUNDLE_NAME"
   mkdir -p "$OUT"
   rm -f "$AAR"
@@ -275,6 +279,7 @@ archive_and_check() {
   fi
   # The kernel stamps com.apple.provenance on files this process creates; it cannot be excluded, anything else can.
   [ -z "$(xattr -lr "$copy" | grep -v ': com.apple.provenance: ')" ] || fail "the unpacked app carries extended attributes."
+  "$ROOT/Scripts/unregister.sh" "$unpacked"
   rm -rf "$source" "$unpacked"
   echo "Archive self-check passed: $AAR"
 }
@@ -426,11 +431,13 @@ if [ "${1:-}" = "--feed-only" ]; then
   { [ "${#archives[@]}" -eq 1 ] && [ -f "${archives[0]}" ]; } || fail "v$version has no single $ARCHIVE_PREFIX-$version-macOS-*.aar."
   AAR="${archives[0]}"
   unpacked="$(mktemp -d)"
+  UNPACKED="$unpacked"
   aa extract -d "$unpacked" -i "$AAR"
   APP="$unpacked/$ARCHIVED_BUNDLE_NAME"
   [ -d "$APP" ] || fail "the archive does not unpack to $ARCHIVED_BUNDLE_NAME."
   write_feed
   publish_feed
+  "$ROOT/Scripts/unregister.sh" "$unpacked"
   rm -rf "$unpacked"
   exit 0
 fi

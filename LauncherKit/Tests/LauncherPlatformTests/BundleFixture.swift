@@ -1,11 +1,16 @@
 import CryptoKit
 import Foundation
+import Synchronization
 
 /// A throwaway folder with app bundles made in it. The folder is removed with the fixture, read-only folders included.
 final class BundleFixture: @unchecked Sendable {
     static let identifier = "com.example.TrackpadLauncherFixture"
+    /// The app's name in a test that runs `replaceItemAt` on it or starts it. macOS writes an `.app` those touch into this
+    /// Mac's Launch Services database and never takes it out; a bundle under any other extension it leaves alone.
+    static let unregisteredName = "Trackpad App.bundlefixture"
 
     let root: URL
+    private let running = Mutex<[Process]>([])
 
     init() throws {
         root = FileManager.default.temporaryDirectory.appending(path: "tl-bundle-\(UUID().uuidString)")
@@ -13,6 +18,7 @@ final class BundleFixture: @unchecked Sendable {
     }
 
     deinit {
+        for process in running.withLock({ $0 }) where process.isRunning { kill(process.processIdentifier, SIGKILL) }
         for directory in FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap({ $0 as? URL }) ?? [] {
             chmod(directory.path, 0o755)
         }
@@ -53,11 +59,10 @@ final class BundleFixture: @unchecked Sendable {
         return app
     }
 
-    /// A background-only app macOS launches: its executable is a shell script that sleeps for about two minutes, so a
-    /// test that dies before stopping it leaves nothing behind for longer. Not quarantined, and no `exec`: the process
-    /// LaunchServices knows is the shell, whose argv names the executable.
+    /// A background-only app that macOS lists as running under `identifier` once it is started. Its program ends by itself
+    /// after two minutes, so a test that dies before stopping it leaves nothing behind for longer.
     func makeRunnableBundle(in folder: URL, identifier: String) throws -> URL {
-        let app = folder.appending(path: "Fixture.app")
+        let app = folder.appending(path: Self.unregisteredName)
         let macOS = app.appending(path: "Contents/MacOS")
         try FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
         let info: [String: Any] = [
@@ -65,23 +70,27 @@ final class BundleFixture: @unchecked Sendable {
             "CFBundleVersion": "1", "LSBackgroundOnly": true,
         ]
         try (info as NSDictionary).write(to: app.appending(path: "Contents/Info.plist"))
-        let executable = macOS.appending(path: "fixture")
-        try Data("#!/bin/sh\ni=0\nwhile [ $i -lt 120 ]; do sleep 1; i=$((i+1)); done\n".utf8).write(to: executable)
-        guard chmod(executable.path, 0o755) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        let source = root.appending(path: "fixture-\(UUID().uuidString).m")
+        try Data(
+            """
+            #import <AppKit/AppKit.h>
+            int main(void) { alarm(120); [[NSApplication sharedApplication] run]; }
+            """.utf8
+        ).write(to: source)
+        try Self.run(
+            "/usr/bin/clang", ["-framework", "AppKit", "-o", macOS.appending(path: "fixture").path, source.path])
         return app
     }
 
-    /// Launches `app` through LaunchServices without taking focus, as its own `open` process.
-    static func launch(_ app: URL) throws {
-        try run("/usr/bin/open", ["-g", app.path])
-    }
-
-    /// The pids of processes running the runnable bundle `app`, read from the process table. `-P 1` keeps only children
-    /// of launchd, so the shell's own forked child, still carrying the shell's argv before `exec`, is not matched.
-    static func pids(runningExecutableOf app: URL) -> [pid_t] {
-        let pattern = NSRegularExpression.escapedPattern(for: app.appending(path: "Contents/MacOS/fixture").path)
-        let output = (try? run("/usr/bin/pgrep", ["-f", "-P", "1", "--", pattern])) ?? ""
-        return output.split(separator: "\n").compactMap { pid_t($0) }
+    /// Starts `app`'s program as a child of this process, not through `open`, which would register it. The program
+    /// reports to Launch Services as it starts, so macOS lists it as it lists any running app. Killed with the fixture.
+    func launch(_ app: URL) throws -> pid_t {
+        let process = Process()
+        process.executableURL = app.appending(path: "Contents/MacOS/fixture")
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        running.withLock { $0.append(process) }
+        return process.processIdentifier
     }
 
     private func quarantineEveryItem(of app: URL) throws {
@@ -169,8 +178,14 @@ final class BundleFixture: @unchecked Sendable {
         }
     }
 
+    /// The real script's replace registers an `.app` with Launch Services, so it never runs on one: this stops the test
+    /// process before macOS is asked.
+    static func refuseAnApp(_ path: String) {
+        precondition(!path.hasSuffix(".app"), "the real script would register \(path) with Launch Services: name it BundleFixture.unregisteredName")
+    }
+
     static func appNames(in folder: URL) throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".app") }.sorted()
+        try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".app") || $0 == unregisteredName }.sorted()
     }
 
     @discardableResult
