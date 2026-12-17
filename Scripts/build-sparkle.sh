@@ -23,7 +23,7 @@ FLAGS=(
 fail() { echo "build-sparkle: $*" >&2; exit 1; }
 
 SCRATCH="$(mktemp -d)"
-trap 'rm -rf "$SCRATCH"' EXIT
+trap '"$ROOT/Scripts/unregister.sh" "$SCRATCH"; rm -rf "$SCRATCH"' EXIT
 
 CLONE="$SCRATCH/Sparkle"
 git clone --quiet --depth 1 --branch "$TAG" "$REPO_URL" "$CLONE" || fail "cannot clone $REPO_URL at $TAG."

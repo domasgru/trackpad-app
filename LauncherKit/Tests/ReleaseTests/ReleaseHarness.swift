@@ -239,7 +239,7 @@ final class ReleaseHarness: Sendable {
         try git("config", "commit.gpgsign", "false")
         try git("config", "tag.gpgsign", "false")
         for path in [
-            "Scripts/release.sh", "Scripts/test.sh", "Scripts/release/dmg-background.png",
+            "Scripts/release.sh", "Scripts/test.sh", "Scripts/unregister.sh", "Scripts/release/dmg-background.png",
             "project.yml", ".gitignore",
         ] {
             let destination = clone.appending(path: path)

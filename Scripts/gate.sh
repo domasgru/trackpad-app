@@ -6,6 +6,7 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 cd "$(dirname "$0")/.."
 
 Scripts/test.sh
+trap 'Scripts/unregister.sh build/gate' EXIT
 xcodegen generate --quiet
 xcodebuild build -project TrackpadApp.xcodeproj -scheme TrackpadApp -configuration Debug \
     -derivedDataPath build/gate -quiet

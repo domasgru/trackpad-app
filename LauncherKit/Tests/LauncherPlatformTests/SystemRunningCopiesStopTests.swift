@@ -3,7 +3,7 @@ import Testing
 
 @testable import LauncherPlatform
 
-/// The real `stop` against real processes LaunchServices launched: a release copy and a Debug copy of a fixture app,
+/// The real `stop` against real processes LaunchServices lists: a release copy and a Debug copy of a fixture app,
 /// under an identifier family that is this test's alone.
 @MainActor @Suite(.timeLimit(.minutes(1))) struct SystemRunningCopiesStopTests {
     @MainActor private final class Exits {
@@ -51,19 +51,13 @@ import Testing
         let releaseIdentifier = Self.uniqueIdentifier()
         let release = try fixture.makeRunnableBundle(in: fixture.folder("release"), identifier: releaseIdentifier)
         let debug = try fixture.makeRunnableBundle(in: fixture.folder("debug"), identifier: releaseIdentifier + ".debug")
-        let runningPids = { BundleFixture.pids(runningExecutableOf: release) + BundleFixture.pids(runningExecutableOf: debug) }
-        defer {
-            for pid in runningPids() { kill(pid, SIGKILL) }
-        }
-        try BundleFixture.launch(release)
-        try BundleFixture.launch(debug)
+        defer { withExtendedLifetime(fixture) {} }  // Its end kills what it started.
+        let pids = Set([try fixture.launch(release), try fixture.launch(debug)])
 
         let copies = SystemRunningCopies(bundleIdentifier: releaseIdentifier)
         let bothListed = await Self.waitUntil(.seconds(15)) { copies.others().count == 2 }
         try #require(bothListed, "both fixture copies are listed")
         let listed = copies.others()
-        let pids = Set(runningPids())
-        #expect(pids.count == 2)
         #expect(Set(listed.map(\.id.rawValue)) == pids)
 
         let exits = Exits()

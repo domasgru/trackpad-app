@@ -495,6 +495,95 @@ import Testing
         #expect(visited.contains { $0.contains("/TrackpadApp/") }, "no file scanned under the app target")
     }
 
+    /// What makes macOS write an app into this Mac's Launch Services database, where it stays after the app is gone; enough
+    /// such entries coming and going on disk images broke the whole database on 2026-12-16. No test does any of it on an
+    /// `.app`: a test that needs one of these names its bundle `BundleFixture.unregisteredName`, which macOS leaves alone.
+    static let launchServicesRule = "a test must never register an app with Launch Services: see AGENTS.md"
+
+    static let keptOutOfTests: [Confined] = [
+        Confined(token: "bin/open", onlyIn: [], rule: launchServicesRule),
+        Confined(token: "openApplication(", onlyIn: [], rule: launchServicesRule),
+        Confined(token: "openInstalledCopy()", onlyIn: ["InMemoryAdapters.swift", "MoveDialogBench.swift"], rule: launchServicesRule),
+        Confined(token: "NSWorkspace.shared.open", onlyIn: [], rule: launchServicesRule),
+        Confined(token: ".icon(forFile", onlyIn: [], rule: launchServicesRule),
+        Confined(token: "contentTypeKey", onlyIn: [], rule: launchServicesRule),
+        Confined(token: "trashItem", onlyIn: [], rule: launchServicesRule),
+        Confined(token: ".recycle(", onlyIn: [], rule: launchServicesRule),
+        Confined(token: "replaceItemAt(", onlyIn: [], rule: launchServicesRule),
+        Confined(token: "PrivilegedInstall.script", onlyIn: ["PrivilegedInstallTests.swift"], rule: launchServicesRule),
+        Confined(token: "LSRegister", onlyIn: [], rule: launchServicesRule),
+        Confined(token: "LSOpen", onlyIn: [], rule: launchServicesRule),
+        Confined(token: "lsregister", onlyIn: [], rule: launchServicesRule),
+        // The release harness's are stubs that script and mount nothing.
+        Confined(token: "osascript", onlyIn: ["PrivilegedInstallTests.swift", "ReleaseHarness.swift"], rule: launchServicesRule),
+        Confined(token: "hdiutil", onlyIn: ["ReleaseHarness.swift"], rule: launchServicesRule),
+        Confined(token: "diskutil", onlyIn: [], rule: launchServicesRule),
+    ]
+
+    private static func launchServicesHits(inTests root: URL, for entry: Confined) throws -> [String] {
+        try scan(root, for: entry.token, outside: entry.onlyIn.union(["SourcePolicyTests.swift"]))
+    }
+
+    @Test(arguments: keptOutOfTests)
+    func noTestRegistersAnAppWithLaunchServices(_ entry: Confined) throws {
+        let hits = try Self.launchServicesHits(inTests: Self.packageRoot.appending(path: "Tests"), for: entry)
+        #expect(hits.isEmpty, "\(entry.token) (\(entry.rule)): \(hits)")
+    }
+
+    @Test(arguments: [
+        #"try run("/usr/bin/open", ["-g", app.path])"#,
+        "NSWorkspace.shared.openApplication(at: app, configuration: configuration)",
+        "try FileManager.default.trashItem(at: app, resultingItemURL: nil)",
+        "_ = try FileManager.default.replaceItemAt(app, withItemAt: staged)",
+        "let icon = NSWorkspace.shared.icon(forFile: app.path)",
+        #"try run("/usr/bin/hdiutil", ["attach", image.path])"#,
+    ])
+    func aPlantedTestThatRegistersAnAppIsFound(line: String) throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "tl-policy-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data("@Test func planted() throws {\n    \(line)\n}\n".utf8).write(to: dir.appending(path: "PlantedTests.swift"))
+
+        let hits = try Self.keptOutOfTests.flatMap { try Self.launchServicesHits(inTests: dir, for: $0) }
+
+        #expect(!hits.isEmpty)
+        #expect(hits.allSatisfy { $0.hasPrefix("PlantedTests.swift:2: ") })
+    }
+
+    /// Scripts whose app is left for a person to open from where it was built.
+    static let buildsForAPerson: Set<String> = ["perf/build.sh"]
+
+    /// One "<script>: …" string per script that builds, opens or unpacks an app and never takes it out again.
+    private static func scriptsLeavingAnApp(in scripts: URL) throws -> [String] {
+        let files = FileManager.default.enumerator(atPath: scripts.path)?.compactMap { $0 as? String } ?? []
+        return try files.filter { $0.hasSuffix(".sh") && !buildsForAPerson.contains($0) }.sorted().flatMap { name -> [String] in
+            let lines = try String(contentsOf: scripts.appending(path: name), encoding: .utf8)
+                .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.hasPrefix("#") }
+            let unregisters = lines.contains { $0.contains("Scripts/unregister.sh") }
+            return ["xcodebuild ", "aa extract", "open "].filter { token in
+                !unregisters && lines.contains { $0.hasPrefix(token) || $0.contains(" " + token) }
+            }.map { "\(name): \($0.trimmingCharacters(in: .whitespaces))" }
+        }
+    }
+
+    @Test func everyScriptThatBuildsAnAppUnregistersIt() throws {
+        let scripts = Self.packageRoot.deletingLastPathComponent().appending(path: "Scripts")
+        let hits = try Self.scriptsLeavingAnApp(in: scripts)
+        #expect(hits.isEmpty, "call Scripts/unregister.sh as the script ends (\(Self.launchServicesRule)): \(hits)")
+        for name in Self.buildsForAPerson { #expect(FileManager.default.fileExists(atPath: scripts.appending(path: name).path)) }
+    }
+
+    @Test func aPlantedScriptThatLeavesItsAppRegisteredIsFound() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "tl-scripts-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data("#!/bin/bash\n# xcodebuild \nxcodebuild build -scheme A\n".utf8).write(to: dir.appending(path: "leaves.sh"))
+        try Data("#!/bin/bash\ntrap 'Scripts/unregister.sh build' EXIT\nxcodebuild build -scheme A\n".utf8)
+            .write(to: dir.appending(path: "cleans.sh"))
+
+        #expect(try Self.scriptsLeavingAnApp(in: dir) == ["leaves.sh: xcodebuild"])
+    }
+
     static let coreAllowedImports: Set<String> = ["Foundation", "Observation"]
 
     @Test func coreImportsOnlyFoundationAndObservation() throws {
